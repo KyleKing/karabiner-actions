@@ -119,25 +119,30 @@
 <div class="wrap">
   <h1>Karabiner Layers</h1>
   <p class="sub">Generated from <code>config.ts</code>.</p>
-  <p><strong>Chord layers</strong> (Navigation, Numpad, Number &amp; Symbols):</p>
+  <p><strong>Hold chord</strong> (Navigation):</p>
   <ol class="howto">
-    <li>Press and <strong>hold</strong> Spacebar.</li>
-    <li>Within 60ms, while still holding Spacebar, press and <strong>hold</strong> the layer's trigger key (e.g. <kbd>G</kbd> for Navigation). The layer stays active only as long as both are held.</li>
-    <li>Still holding both, tap a mapped key to run its action, e.g. <kbd>H</kbd> for left arrow.</li>
-    <li>Release the trigger key (or Spacebar) to close the layer.</li>
+    <li>Press and <strong>hold</strong> Spacebar, then within 60ms press and <strong>hold</strong> <kbd>G</kbd>. Active only while both are held.</li>
+    <li>Still holding both, tap a mapped key, e.g. <kbd>H</kbd> for left arrow.</li>
+    <li>Release either key to close the layer.</li>
   </ol>
-  <p><strong>Mod-tap layers</strong> (Media):</p>
+  <p><strong>Sticky chord</strong> (Numpad, Number &amp; Symbols):</p>
   <ol class="howto">
-    <li>Press and <strong>hold</strong> <kbd>M</kbd> alone. No Spacebar needed. Tapping <kbd>M</kbd> quickly still just types "m".</li>
-    <li>Once held past the hold threshold, the layer is active for as long as <kbd>M</kbd> stays down.</li>
-    <li>Still holding <kbd>M</kbd>, tap a mapped key to run its action, e.g. <kbd>J</kbd> to mute.</li>
-    <li>Release <kbd>M</kbd> to close the layer.</li>
+    <li>Press and <strong>hold</strong> Spacebar, then within 60ms press <kbd>N</kbd> (or <kbd>V</kbd>). Release both - the layer stays active.</li>
+    <li>Tap mapped keys freely, e.g. <kbd>U</kbd> for 7.</li>
+    <li>Press Escape or Caps Lock to close the layer.</li>
+  </ol>
+  <p><strong>Mod-tap</strong> (Media):</p>
+  <ol class="howto">
+    <li>Press and <strong>hold</strong> <kbd>'</kbd> alone. No Spacebar needed. Tapping it quickly still just types an apostrophe.</li>
+    <li>Once held past the hold threshold, the layer is active for as long as <kbd>'</kbd> stays down.</li>
+    <li>Still holding <kbd>'</kbd>, tap a mapped key, e.g. <kbd>J</kbd> to mute.</li>
+    <li>Release <kbd>'</kbd> to close the layer.</li>
   </ol>
   <details class="banner warn" >
       <summary>No conflicts. 4 notes on rule ordering.</summary>
       <ul class="conflicts"><li class="warning"><strong>Navigation Layer (Vim-style)</strong>Maps home row mod keys (j, k, l, semicolon, a). These work only because this rule is ordered before the mods rule — keep it there.</li><li class="warning"><strong>Media &amp; System Control Layer</strong>Maps home row mod keys (l, j, k). These work only because this rule is ordered before the mods rule — keep it there.</li><li class="warning"><strong>Numpad Layer (Right-hand)</strong>Maps home row mod keys (j, k, l, semicolon). These work only because this rule is ordered before the mods rule — keep it there.</li><li class="warning"><strong>Number &amp; Symbol Layer (Space+V)</strong>Maps home row mod keys (a, s, d, f, j, k, l, semicolon). These work only because this rule is ordered before the mods rule — keep it there.</li></ul>
     </details>
-  <div class="tabs" id="tabs"><button type="button" class="tab active" data-layer="base">Base</button><button type="button" class="tab" data-layer="duo-layer-spacebar-g">Navigation Layer (Vim-style)<span class="chord">␣ → G</span></button><button type="button" class="tab" data-layer="layer-m">Media &amp; System Control Layer<span class="chord">hold M</span></button><button type="button" class="tab" data-layer="duo-layer-spacebar-n">Numpad Layer (Right-hand)<span class="chord">␣ → N</span></button><button type="button" class="tab" data-layer="duo-layer-spacebar-v">Number &amp; Symbol Layer (Space+V)<span class="chord">␣ → V</span></button></div>
+  <div class="tabs" id="tabs"><button type="button" class="tab active" data-layer="base">Base</button><button type="button" class="tab" data-layer="duo-layer-spacebar-g">Navigation Layer (Vim-style)<span class="chord">␣ → G</span></button><button type="button" class="tab" data-layer="layer-quote">Media &amp; System Control Layer<span class="chord">hold '</span></button><button type="button" class="tab" data-layer="duo-layer-spacebar-n">Numpad Layer (Right-hand)<span class="chord">␣ → N</span></button><button type="button" class="tab" data-layer="duo-layer-spacebar-v">Number &amp; Symbol Layer (Space+V)<span class="chord">␣ → V</span></button></div>
   <div class="board"><div class="keyboard" id="keyboard"><div class="row"><div class="key" data-code="grave_accent_and_tilde">
           <span class="legend">`</span>
           <span class="mod"></span>
@@ -397,23 +402,23 @@
       </div><div class="practice-row">
         <div class="practice-head">
           <strong>Media &amp; System Control Layer</strong>
-          <span class="practice-target">hold M &ge; 250ms</span>
-          <span class="practice-readout" data-layer="layer-m"></span>
+          <span class="practice-target">hold ' &ge; 250ms</span>
+          <span class="practice-readout" data-layer="layer-quote"></span>
         </div>
         <div class="hold-bar-wrap">
               <label class="hold-toggle"><input type="checkbox" class="hold-toggle-input" checked> show target zone while holding (always shown after release)</label>
-              <div class="hold-bar" data-layer="layer-m">
+              <div class="hold-bar" data-layer="layer-quote">
                 <div class="hold-zone"></div>
                 <div class="hold-fill"></div>
               </div>
               <span class="hold-result"></span>
             </div><div class="practice-words"><span class="test-row">
-            <span class="test-word">much</span>
-            <input class="test-input" type="text" data-word="much" data-layer="layer-m" data-kind="modTap" data-threshold="250" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="test-word">i'll</span>
+            <input class="test-input" type="text" data-word="i'll" data-layer="layer-quote" data-kind="modTap" data-threshold="250" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="test-status"></span>
           </span><span class="test-row">
-            <span class="test-word">moment</span>
-            <input class="test-input" type="text" data-word="moment" data-layer="layer-m" data-kind="modTap" data-threshold="250" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="test-word">we'll</span>
+            <input class="test-input" type="text" data-word="we'll" data-layer="layer-quote" data-kind="modTap" data-threshold="250" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="test-status"></span>
           </span></div>
       </div><div class="practice-row">
@@ -450,13 +455,17 @@
   </section>
 </div>
 <script>
-const DATA = {"layers":[{"id":"duo-layer-spacebar-g","description":"Navigation Layer (Vim-style)","kind":"chord","triggerKeys":["spacebar","g"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"h","to":"←"},{"from":"j","to":"↓"},{"from":"k","to":"↑"},{"from":"l","to":"→"},{"from":"u","to":"PgUp"},{"from":"i","to":"PgDn"},{"from":"n","to":"Home"},{"from":"m","to":"End"},{"from":"y","to":"⌥←"},{"from":"o","to":"⌥→"},{"from":"x","to":"⌦"},{"from":"delete_or_backspace","to":"⌫"},{"from":"semicolon","to":"⇧→"},{"from":"a","to":"⇧←"}]},{"id":"layer-m","description":"Media & System Control Layer","kind":"modTap","triggerKeys":["m"],"threshold":250,"keyDownOrder":"n/a","mappings":[{"from":"h","to":"🔉"},{"from":"l","to":"🔊"},{"from":"j","to":"🔇"},{"from":"u","to":"🔅"},{"from":"o","to":"🔆"},{"from":"n","to":"⏮"},{"from":"comma","to":"⏯"},{"from":"period","to":"⏭"},{"from":"k","to":"Mission Control"},{"from":"i","to":"Launchpad"},{"from":"q","to":"⌃⌘q"}]},{"id":"duo-layer-spacebar-n","description":"Numpad Layer (Right-hand)","kind":"chord","triggerKeys":["spacebar","n"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"j","to":"4"},{"from":"k","to":"5"},{"from":"l","to":"6"},{"from":"m","to":"1"},{"from":"comma","to":"2"},{"from":"period","to":"3"},{"from":"spacebar","to":"0"},{"from":"h","to":"0"},{"from":"p","to":"+"},{"from":"semicolon","to":"-"},{"from":"quote","to":"*"},{"from":"slash","to":"/"},{"from":"return_or_enter","to":"⏎"}]},{"id":"duo-layer-spacebar-v","description":"Number & Symbol Layer (Space+V)","kind":"chord","triggerKeys":["spacebar","v"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"q","to":"1"},{"from":"w","to":"2"},{"from":"e","to":"3"},{"from":"r","to":"4"},{"from":"t","to":"5"},{"from":"y","to":"6"},{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"p","to":"0"},{"from":"a","to":"!"},{"from":"s","to":"@"},{"from":"d","to":"#"},{"from":"f","to":"$"},{"from":"g","to":"%"},{"from":"h","to":"^"},{"from":"j","to":"&"},{"from":"k","to":"*"},{"from":"l","to":"("},{"from":"semicolon","to":")"},{"from":"z","to":"{"},{"from":"x","to":"["},{"from":"c","to":"("},{"from":"v","to":"<"},{"from":"b","to":">"},{"from":"n","to":")"},{"from":"m","to":"]"},{"from":"comma","to":"}"},{"from":"period","to":"="},{"from":"slash","to":"+"},{"from":"hyphen","to":"-"},{"from":"equal_sign","to":"_"}]}],"homeRowMods":{"f":"left_shift","d":"left_control","s":"left_option","a":"left_command","j":"right_shift","k":"right_control","l":"right_option","semicolon":"right_command"},"browserCodes":{"Space":"spacebar","Semicolon":"semicolon","Quote":"quote","Comma":"comma","Period":"period","Slash":"slash","Minus":"hyphen","Equal":"equal_sign","BracketLeft":"open_bracket","BracketRight":"close_bracket","Backslash":"backslash","Backquote":"grave_accent_and_tilde","Backspace":"delete_or_backspace","Enter":"return_or_enter","Tab":"tab","CapsLock":"caps_lock"}};
+const DATA = {"layers":[{"id":"duo-layer-spacebar-g","description":"Navigation Layer (Vim-style)","kind":"chord","sticky":false,"triggerKeys":["spacebar","g"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"h","to":"←"},{"from":"j","to":"↓"},{"from":"k","to":"↑"},{"from":"l","to":"→"},{"from":"u","to":"PgUp"},{"from":"i","to":"PgDn"},{"from":"n","to":"Home"},{"from":"m","to":"End"},{"from":"y","to":"⌥←"},{"from":"o","to":"⌥→"},{"from":"x","to":"⌦"},{"from":"delete_or_backspace","to":"⌫"},{"from":"semicolon","to":"⇧→"},{"from":"a","to":"⇧←"}]},{"id":"layer-quote","description":"Media & System Control Layer","kind":"modTap","sticky":false,"triggerKeys":["quote"],"threshold":250,"keyDownOrder":"n/a","mappings":[{"from":"h","to":"🔉"},{"from":"l","to":"🔊"},{"from":"j","to":"🔇"},{"from":"u","to":"🔅"},{"from":"o","to":"🔆"},{"from":"n","to":"⏮"},{"from":"comma","to":"⏯"},{"from":"period","to":"⏭"},{"from":"k","to":"Mission Control"},{"from":"i","to":"Launchpad"},{"from":"q","to":"⌃⌘q"}]},{"id":"duo-layer-spacebar-n","description":"Numpad Layer (Right-hand)","kind":"chord","sticky":true,"triggerKeys":["spacebar","n"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"j","to":"4"},{"from":"k","to":"5"},{"from":"l","to":"6"},{"from":"m","to":"1"},{"from":"comma","to":"2"},{"from":"period","to":"3"},{"from":"spacebar","to":"0"},{"from":"h","to":"0"},{"from":"p","to":"+"},{"from":"semicolon","to":"-"},{"from":"quote","to":"*"},{"from":"slash","to":"/"},{"from":"return_or_enter","to":"⏎"}]},{"id":"duo-layer-spacebar-v","description":"Number & Symbol Layer (Space+V)","kind":"chord","sticky":true,"triggerKeys":["spacebar","v"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"q","to":"1"},{"from":"w","to":"2"},{"from":"e","to":"3"},{"from":"r","to":"4"},{"from":"t","to":"5"},{"from":"y","to":"6"},{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"p","to":"0"},{"from":"a","to":"!"},{"from":"s","to":"@"},{"from":"d","to":"#"},{"from":"f","to":"$"},{"from":"g","to":"%"},{"from":"h","to":"^"},{"from":"j","to":"&"},{"from":"k","to":"*"},{"from":"l","to":"("},{"from":"semicolon","to":")"},{"from":"z","to":"{"},{"from":"x","to":"["},{"from":"c","to":"("},{"from":"v","to":"<"},{"from":"b","to":">"},{"from":"n","to":")"},{"from":"m","to":"]"},{"from":"comma","to":"}"},{"from":"period","to":"="},{"from":"slash","to":"+"},{"from":"hyphen","to":"-"},{"from":"equal_sign","to":"_"}]}],"homeRowMods":{"f":"left_shift","d":"left_control","s":"left_option","a":"left_command","j":"right_shift","k":"right_control","l":"right_option","semicolon":"right_command"},"browserCodes":{"Space":"spacebar","Semicolon":"semicolon","Quote":"quote","Comma":"comma","Period":"period","Slash":"slash","Minus":"hyphen","Equal":"equal_sign","BracketLeft":"open_bracket","BracketRight":"close_bracket","Backslash":"backslash","Backquote":"grave_accent_and_tilde","Backspace":"delete_or_backspace","Enter":"return_or_enter","Tab":"tab","CapsLock":"caps_lock"}};
 const keyboard = document.getElementById("keyboard");
 const tabs = [...document.querySelectorAll(".tab")];
 const cells = new Map([...keyboard.querySelectorAll(".key")].map((el) => [el.dataset.code, el]));
 const byId = new Map(DATA.layers.map((l) => [l.id, l]));
 let pinned = "base";
 let preview = null;
+// A sticky chord (leaderMode) stays active after both keys release in real
+// use, so the preview shouldn't auto-clear on keyup like a plain hold does -
+// only Escape/Caps Lock (or picking a tab) should close it.
+let stickyLatched = null;
 
 function paint(layerId) {
   const layer = byId.get(layerId);
@@ -483,6 +492,7 @@ for (const tab of tabs) {
   tab.addEventListener("click", () => {
     pinned = tab.dataset.layer;
     preview = null;
+    stickyLatched = null;
     paint(pinned);
   });
 }
@@ -623,10 +633,18 @@ addEventListener("keydown", (event) => {
   held.add(key);
   if (!downAt.has(key)) downAt.set(key, event.timeStamp);
   cells.get(key)?.classList.add("live");
+
+  if (stickyLatched && (key === "escape" || key === "caps_lock")) {
+    stickyLatched = null;
+    preview = null;
+    paint(pinned);
+  }
+
   const next = chordLayer();
   if (next && next !== preview) {
     preview = next;
     paint(preview);
+    stickyLatched = byId.get(next)?.sticky ? next : null;
   }
   for (const layer of DATA.layers) {
     if (layer.kind === "chord") updateChordPractice(layer);
@@ -643,7 +661,7 @@ addEventListener("keyup", (event) => {
   held.delete(key);
   downAt.delete(key);
   cells.get(key)?.classList.remove("live");
-  if (preview && !chordLayer()) {
+  if (preview && preview !== stickyLatched && !chordLayer()) {
     preview = null;
     paint(pinned);
   }
@@ -654,6 +672,7 @@ addEventListener("blur", () => {
   downAt.clear();
   for (const el of cells.values()) el.classList.remove("live");
   preview = null;
+  stickyLatched = null;
   paint(pinned);
 });
 

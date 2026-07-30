@@ -18,6 +18,7 @@ const layer = (overrides: Partial<Layer> = {}): Layer => ({
   id: "duo-layer-spacebar-g",
   description: "Test Layer",
   kind: "chord",
+  sticky: false,
   triggerKeys: ["spacebar", "g"],
   threshold: 45,
   keyDownOrder: "strict",
@@ -76,11 +77,11 @@ test("every chord trigger is spacebar-first and strict", () => {
   }
 });
 
-test("the Media layer is a mod-tap on M alone, not a spacebar chord", () => {
+test("the Media layer is a mod-tap, not a spacebar chord", () => {
   const media = layers.find((l) => l.description.startsWith("Media"));
   assert.ok(media);
   assert.equal(media.kind, "modTap");
-  assert.deepEqual(media.triggerKeys, ["m"]);
+  assert.deepEqual(media.triggerKeys, ["quote"]);
 });
 
 test("no chord trigger window exceeds the profile threshold", () => {

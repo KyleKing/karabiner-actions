@@ -29,7 +29,9 @@ const KEY_DOWN_ORDER = "insensitive"; // strict is recommended if issues
 // are also rare at the start of a word, since a duoLayer chord is
 // spacebar-then-letter.
 const NAV_LAYER = "g";
-const MEDIA_LAYER = "m"; // mod-tap: hold alone, no spacebar chord
+// mod-tap: hold alone, no spacebar chord. Right pinky, off the right index
+// finger's column (h j u n) that most of this layer's own mappings use.
+const MEDIA_LAYER = "quote";
 const NUMPAD_LAYER = "n";
 const SYMBOL_LAYER = "v";
 
@@ -182,13 +184,10 @@ export const rules = [
   // ============================================================================
   // Media & System Control Layer
   // ============================================================================
-  // TRIGGER: Hold M alone (no spacebar). Tap M types "m" as normal.
-  //
-  // WHY MOD-TAP INSTEAD OF A SPACEBAR CHORD?
-  // Chording spacebar+M requires both keydowns to land within DUO_THRESHOLD of
-  // each other, which is hard to hit deliberately (see README research section).
-  // A mod-tap needs no synchronization between two keys: holding M past
-  // basic.to_if_held_down_threshold_milliseconds is the only condition.
+  // TRIGGER: Hold ' alone (no spacebar). Tap ' still types the apostrophe.
+  // A chord needs both keydowns to land within DUO_THRESHOLD, which is hard
+  // to hit deliberately (see README research section); a mod-tap only needs
+  // an elapsed hold, no second key to synchronize with.
   //
   // WHY THIS LAYER?
   // - No need to reach for dedicated media keys
@@ -197,12 +196,9 @@ export const rules = [
   //
   // TIP: The layout mirrors common media key positions (left for volume, right for brightness)
   //
-  // .delay() switches the trigger from to_if_alone/to (which fires the instant
-  // ANY other key goes down while M is still physically held, i.e. ordinary
-  // keyboard rollover, not a deliberate hold) to to_if_held_down (a real
-  // elapsed-time gate, immune to rollover). Its threshold is private to this
-  // manipulator via .parameters(), so it doesn't affect Home Row Mods' own
-  // basic.to_if_held_down_threshold_milliseconds.
+  // .delay() swaps the rollover-prone to/to_if_alone pair for to_if_held_down,
+  // a real elapsed-time gate. Its threshold is private to this manipulator,
+  // so it doesn't touch Home Row Mods' own hold threshold.
   layer(MEDIA_LAYER)
     .delay(MOD_TAP_HOLD_THRESHOLD)
     .description("Media & System Control Layer")
@@ -233,7 +229,10 @@ export const rules = [
   // ============================================================================
   // Numpad Layer - Right-hand number pad
   // ============================================================================
-  // TRIGGER: Hold Spacebar, then N
+  // TRIGGER: Chord Spacebar+N once, then tap freely - no need to keep holding.
+  // Escape or Caps Lock closes the layer. Sticky leader mode instead of a
+  // plain hold, since this layer's mappings use every right-hand finger,
+  // leaving none free to hold N with while typing multiple digits.
   //
   // WHY THIS LAYER?
   // - Laptops don't have numpads
@@ -250,6 +249,7 @@ export const rules = [
   duoLayer("spacebar", NUMPAD_LAYER)
     .threshold(DUO_THRESHOLD)
     .options(DUO_OPTIONS)
+    .leaderMode({ sticky: true })
     .description("Numpad Layer (Right-hand)")
     .manipulators([
       // Top row - 7, 8, 9
@@ -350,11 +350,13 @@ export const rules = [
   // Uncomment and modify as needed.
 
   // Number and Symbol Layer - Optimized for programming
-  // Trigger: Hold Spacebar + V simultaneously, then press any key below
-  // Works on both laptop and external keyboards
+  // Trigger: Chord Spacebar+V once, then tap freely - no need to keep
+  // holding. Escape or Caps Lock closes the layer. Sticky leader mode instead
+  // of a plain hold, since this overlay maps several keys on V's own hand.
   duoLayer("spacebar", SYMBOL_LAYER)
     .threshold(DUO_THRESHOLD)
     .options(DUO_OPTIONS)
+    .leaderMode({ sticky: true })
     .description("Number & Symbol Layer (Space+V)")
     .manipulators([
       // Numbers on top row (1-0)

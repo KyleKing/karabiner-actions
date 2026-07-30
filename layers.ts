@@ -12,6 +12,7 @@ export type Layer = {
   id: string;
   description: string;
   kind: "chord" | "modTap";
+  sticky: boolean;
   triggerKeys: string[];
   threshold: number;
   keyDownOrder: string;
@@ -158,7 +159,16 @@ export function extractLayers(source?: Json[]): Layer[] {
     const id = trigger.to[0].set_variable.name;
     const kind: "chord" | "modTap" = trigger.from.simultaneous ? "chord" : "modTap";
     const mappings: LayerMapping[] = [];
+    let sticky = false;
     for (const m of rule.manipulators as Json[]) {
+      if (
+        (m.from?.key_code === "escape" || m.from?.key_code === "caps_lock") &&
+        m.to?.some(
+          (e: Json) => e.set_variable?.name === id && e.set_variable?.value === 0,
+        )
+      ) {
+        sticky = true;
+      }
       if (layerVariable(m) !== id) continue;
       if (!m.from?.key_code) continue;
       const to = describeTo(m.to);
@@ -170,6 +180,7 @@ export function extractLayers(source?: Json[]): Layer[] {
       id,
       description: rule.description,
       kind,
+      sticky,
       triggerKeys:
         kind === "chord"
           ? trigger.from.simultaneous.map((k: Json) => k.key_code)

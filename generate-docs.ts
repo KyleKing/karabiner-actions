@@ -23,7 +23,7 @@ const CHORD_RISK_WORDS: Record<string, string[]> = {
   v: ["very", "voice"],
 };
 const MOD_TAP_RISK_WORDS: Record<string, string[]> = {
-  m: ["much", "moment"],
+  quote: ["i'll", "we'll"],
 };
 
 function riskWords(layer: Layer): string[] {
@@ -31,6 +31,9 @@ function riskWords(layer: Layer): string[] {
     ? (CHORD_RISK_WORDS[layer.triggerKeys.at(-1) ?? ""] ?? [])
     : (MOD_TAP_RISK_WORDS[layer.triggerKeys[0] ?? ""] ?? []);
 }
+
+const TRIGGER_GLYPHS: Record<string, string> = { spacebar: "␣", quote: "'" };
+const triggerGlyph = (key: string) => TRIGGER_GLYPHS[key] ?? key.toUpperCase();
 
 const escapeHtml = (s: string) =>
   s.replace(
@@ -72,8 +75,8 @@ function renderPractice(layers: Layer[]): string {
       if (words.length === 0) return "";
       const target =
         l.kind === "chord"
-          ? `gap between ${l.triggerKeys.map((k) => (k === "spacebar" ? "␣" : k.toUpperCase())).join(" and ")} &le; ${l.threshold}ms`
-          : `hold ${l.triggerKeys[0]?.toUpperCase()} &ge; ${l.threshold}ms`;
+          ? `gap between ${l.triggerKeys.map(triggerGlyph).join(" and ")} &le; ${l.threshold}ms`
+          : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")} &ge; ${l.threshold}ms`;
       const inputs = words
         .map((w) => {
           const label = l.kind === "chord" ? `␣ then ${w}` : w;
@@ -147,10 +150,8 @@ function buildPage(): string {
     ...layers.map((l) => {
       const chord =
         l.kind === "chord"
-          ? l.triggerKeys
-              .map((k) => (k === "spacebar" ? "␣" : k.toUpperCase()))
-              .join(" → ")
-          : `hold ${l.triggerKeys[0]?.toUpperCase()}`;
+          ? l.triggerKeys.map(triggerGlyph).join(" → ")
+          : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`;
       return `<button type="button" class="tab" data-layer="${l.id}">${escapeHtml(l.description)}<span class="chord">${chord}</span></button>`;
     }),
   ].join("");
@@ -276,19 +277,24 @@ function buildPage(): string {
 <div class="wrap">
   <h1>Karabiner Layers</h1>
   <p class="sub">Generated from <code>config.ts</code>.</p>
-  <p><strong>Chord layers</strong> (Navigation, Numpad, Number &amp; Symbols):</p>
+  <p><strong>Hold chord</strong> (Navigation):</p>
   <ol class="howto">
-    <li>Press and <strong>hold</strong> Spacebar.</li>
-    <li>Within ${profileThreshold}ms, while still holding Spacebar, press and <strong>hold</strong> the layer's trigger key (e.g. <kbd>G</kbd> for Navigation). The layer stays active only as long as both are held.</li>
-    <li>Still holding both, tap a mapped key to run its action, e.g. <kbd>H</kbd> for left arrow.</li>
-    <li>Release the trigger key (or Spacebar) to close the layer.</li>
+    <li>Press and <strong>hold</strong> Spacebar, then within ${profileThreshold}ms press and <strong>hold</strong> <kbd>G</kbd>. Active only while both are held.</li>
+    <li>Still holding both, tap a mapped key, e.g. <kbd>H</kbd> for left arrow.</li>
+    <li>Release either key to close the layer.</li>
   </ol>
-  <p><strong>Mod-tap layers</strong> (Media):</p>
+  <p><strong>Sticky chord</strong> (Numpad, Number &amp; Symbols):</p>
   <ol class="howto">
-    <li>Press and <strong>hold</strong> <kbd>M</kbd> alone. No Spacebar needed. Tapping <kbd>M</kbd> quickly still just types "m".</li>
-    <li>Once held past the hold threshold, the layer is active for as long as <kbd>M</kbd> stays down.</li>
-    <li>Still holding <kbd>M</kbd>, tap a mapped key to run its action, e.g. <kbd>J</kbd> to mute.</li>
-    <li>Release <kbd>M</kbd> to close the layer.</li>
+    <li>Press and <strong>hold</strong> Spacebar, then within ${profileThreshold}ms press <kbd>N</kbd> (or <kbd>V</kbd>). Release both - the layer stays active.</li>
+    <li>Tap mapped keys freely, e.g. <kbd>U</kbd> for 7.</li>
+    <li>Press Escape or Caps Lock to close the layer.</li>
+  </ol>
+  <p><strong>Mod-tap</strong> (Media):</p>
+  <ol class="howto">
+    <li>Press and <strong>hold</strong> <kbd>'</kbd> alone. No Spacebar needed. Tapping it quickly still just types an apostrophe.</li>
+    <li>Once held past the hold threshold, the layer is active for as long as <kbd>'</kbd> stays down.</li>
+    <li>Still holding <kbd>'</kbd>, tap a mapped key, e.g. <kbd>J</kbd> to mute.</li>
+    <li>Release <kbd>'</kbd> to close the layer.</li>
   </ol>
   ${renderConflicts(conflicts)}
   <div class="tabs" id="tabs">${tabs}</div>
@@ -304,6 +310,10 @@ const cells = new Map([...keyboard.querySelectorAll(".key")].map((el) => [el.dat
 const byId = new Map(DATA.layers.map((l) => [l.id, l]));
 let pinned = "base";
 let preview = null;
+// A sticky chord (leaderMode) stays active after both keys release in real
+// use, so the preview shouldn't auto-clear on keyup like a plain hold does -
+// only Escape/Caps Lock (or picking a tab) should close it.
+let stickyLatched = null;
 
 function paint(layerId) {
   const layer = byId.get(layerId);
@@ -330,6 +340,7 @@ for (const tab of tabs) {
   tab.addEventListener("click", () => {
     pinned = tab.dataset.layer;
     preview = null;
+    stickyLatched = null;
     paint(pinned);
   });
 }
@@ -470,10 +481,18 @@ addEventListener("keydown", (event) => {
   held.add(key);
   if (!downAt.has(key)) downAt.set(key, event.timeStamp);
   cells.get(key)?.classList.add("live");
+
+  if (stickyLatched && (key === "escape" || key === "caps_lock")) {
+    stickyLatched = null;
+    preview = null;
+    paint(pinned);
+  }
+
   const next = chordLayer();
   if (next && next !== preview) {
     preview = next;
     paint(preview);
+    stickyLatched = byId.get(next)?.sticky ? next : null;
   }
   for (const layer of DATA.layers) {
     if (layer.kind === "chord") updateChordPractice(layer);
@@ -490,7 +509,7 @@ addEventListener("keyup", (event) => {
   held.delete(key);
   downAt.delete(key);
   cells.get(key)?.classList.remove("live");
-  if (preview && !chordLayer()) {
+  if (preview && preview !== stickyLatched && !chordLayer()) {
     preview = null;
     paint(pinned);
   }
@@ -501,6 +520,7 @@ addEventListener("blur", () => {
   downAt.clear();
   for (const el of cells.values()) el.classList.remove("live");
   preview = null;
+  stickyLatched = null;
   paint(pinned);
 });
 

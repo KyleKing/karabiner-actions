@@ -39,10 +39,10 @@ const GLYPHS: Record<string, string> = {
   display_brightness_decrement: "bright −",
   display_brightness_increment: "bright +",
   down_arrow: "↓",
-  end: "↘",
+  end: "End",
   equal_sign: "=",
   fastforward: "next",
-  home: "↖",
+  home: "Home",
   hyphen: "-",
   launchpad: "Launch",
   left_arrow: "←",
@@ -53,8 +53,8 @@ const GLYPHS: Record<string, string> = {
   mission_control: "Mission",
   mute: "mute",
   open_bracket: "[",
-  page_down: "⇟",
-  page_up: "⇞",
+  page_down: "PgDn",
+  page_up: "PgUp",
   period: ".",
   play_or_pause: "play",
   quote: "'",
@@ -235,7 +235,7 @@ export function findConflicts(
         conflicts.push({
           layer: layer.description,
           severity: "error",
-          message: `Trigger key "${key}" is the ${MOD_GLYPHS[mod] ?? mod} home row mod. Layers are matched before the mods rule, so the modifier is shadowed whenever the chord lands first.`,
+          message: `Trigger key "${key}" is the ${MOD_GLYPHS[mod] ?? mod} home row mod. Layers are matched before the mods rule, so the modifier is shadowed whenever the chord matches first.`,
         });
       }
     }
@@ -278,7 +278,7 @@ export function findConflicts(
       conflicts.push({
         layer: layer.description,
         severity: "warning",
-        message: `Maps home row mod keys (${keys}). These work only because this rule is ordered before the mods rule — keep it there.`,
+        message: `Maps home row mod keys (${keys}).`,
       });
     }
   }

@@ -9,70 +9,70 @@ typography:
     fontFamily: "Silkscreen, Geneva, Verdana, sans-serif"
     fontSize: "1.05rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
   title:
     fontFamily: "Silkscreen, Geneva, Verdana, sans-serif"
     fontSize: "0.8rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
-  ui:
+  menu:
     fontFamily: "Silkscreen, Geneva, Verdana, sans-serif"
     fontSize: "0.7rem"
     fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "normal"
+    lineHeight: 1.55
+    letterSpacing: "0.02em"
   body:
     fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
   bodyLarge:
     fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
     fontSize: "0.9rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
   bodySmall:
     fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
     fontSize: "0.85rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
   bodyFine:
     fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
-    fontSize: "0.74rem"
+    fontSize: "0.78rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: "normal"
-  label:
-    fontFamily: "Silkscreen, Geneva, Verdana, sans-serif"
-    fontSize: "0.55rem"
+  bodyCap:
+    fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
+    fontSize: "0.72rem"
     fontWeight: 400
     lineHeight: 1.4
-    letterSpacing: "0.04em"
-  micro:
-    fontFamily: "Silkscreen, Geneva, Verdana, sans-serif"
-    fontSize: "0.5rem"
-    fontWeight: 400
-    lineHeight: 1.5
+    letterSpacing: "0.02em"
+  modGlyph:
+    fontFamily: "Geneva, Verdana, DejaVu Sans, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 700
+    lineHeight: 1.2
     letterSpacing: "normal"
 rounded:
   square: "0"
 spacing:
-  key-gap: "0.3rem"
-  gap: "0.5rem"
-  card-pad: "0.9rem"
-  page: "1.1rem"
-  section: "2rem"
+  key-gap: "0.34rem"
+  gap: "0.6rem"
+  card-pad: "1.3rem"
+  page: "1.5rem"
+  section: "3rem"
 components:
   layer-card:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.square}"
-    padding: "0.4rem 0.55rem 0.45rem"
+    padding: "0.55rem 0.65rem 0.6rem"
   layer-card-selected:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
@@ -81,7 +81,7 @@ components:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.square}"
-    padding: "0.85rem 0.9rem 1rem"
+    padding: "1.2rem 1.3rem 1.4rem"
   keycap:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -95,7 +95,7 @@ components:
   badge:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
+    typography: "{typography.bodyCap}"
     rounded: "{rounded.square}"
     padding: "0.1rem 0.32rem"
   input-text:
@@ -107,9 +107,9 @@ components:
   menubar:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
-    typography: "{typography.title}"
+    typography: "{typography.menu}"
     rounded: "{rounded.square}"
-    padding: "0.55rem 0.8rem"
+    padding: "0.65rem 0.9rem"
 ---
 
 # Design System: Karabiner Layers
@@ -128,9 +128,9 @@ What the page refuses is the keymap-viewer look it would otherwise inherit: roun
 - Exactly two color values, `--paper` and `--ink`, swapped for dark mode
 - Zero radius, zero blur, zero opacity, zero transition
 - 2px structural rules and 1px interior hairlines, nothing between
-- Solid offset drop shadows at 3px, 4px, and a doubled 4px/9px deck edge
+- Solid offset drop shadows at 3px, 5px, and a doubled 5px/11px deck edge
 - Dither fills built from CSS gradients so they invert with the tokens
-- Silkscreen for the page's own words, body face for anything read out of the config
+- Silkscreen for chrome only; the body face carries everything you actually have to read
 
 ## Colors
 
@@ -144,7 +144,7 @@ A one-bit palette: two literal values and the inversion between them.
 
 Dark mode is inversion rather than a second palette. `prefers-color-scheme: dark` swaps the two custom properties, and a `data-invert` attribute on `:root` overrides the media query in either direction from the Invert button in the menu bar. Nothing else in the stylesheet knows which mode it is in, because every rule is written against the tokens.
 
-The four density steps that stand in for a palette are gradients, not colors, so they invert with the tokens automatically. Ranked heaviest to lightest: solid ink; ink with a paper dot dither (`radial-gradient(var(--paper) .55px, transparent .65px)` at 3px); paper with an ink dot dither (`radial-gradient(var(--ink) .5px, transparent .6px)` at 3px); bare paper. The board spends the ends and the middle of that ladder (empty, ink dot, solid) on free, mapped, and trigger. The practice scale spends all four on rep age, newest to oldest.
+The four density steps that stand in for a palette are gradients, not colors, so they invert with the tokens automatically. Ranked heaviest to lightest: solid ink; ink with a paper dot dither (`radial-gradient(var(--paper) .55px, transparent .65px)` at 3px); paper with an ink dot dither (`radial-gradient(var(--ink) .6px, transparent .7px)` at 5px); bare paper. The board spends the ends and the middle of that ladder (empty, ink dot, solid) on free, mapped, and trigger. The practice scale spends all four on rep age, newest to oldest.
 
 ### Named Rules
 
@@ -165,42 +165,48 @@ The four density steps that stand in for a palette are gradients, not colors, so
 
 ### Hierarchy
 
-Two faces, one ramp each, declared as custom properties on `:root` in the generator. No literal `font-size` appears anywhere else in the stylesheet; a new literal is drift, not a decision.
+Two faces, declared as custom properties on `:root` in the generator. No literal `font-size` appears anywhere else in the stylesheet; a new literal is drift, not a decision. Nothing on the page renders below 11px.
 
-Display face, `--t-*`:
-- **Display** (1.05rem, `--t-display`): the page title and a keycap's primary output.
-- **Title** (0.8rem, `--t-title`): card headings, the Help summary, base-layer keycap legends.
-- **UI** (0.7rem, `--t-ui`): menu bar, state strip, cue text, probe key, how-to lead-ins.
-- **Label** (0.55rem, 0.04em tracking, `--t-label`): kind badges, severity tags, table headers, drill words.
-- **Micro** (0.5rem, `--t-micro`): keycap corner legends, scale ticks, the threshold label.
+Silkscreen is **chrome only** — three sizes, all of them furniture:
+- **Display** (1.05rem, `--t-display`): the page title, once.
+- **Title** (0.8rem, `--t-title`): card headings and the Help summary.
+- **Menu** (0.7rem, 0.02em tracking, `--t-menu`): the menu bar, the skip link, the Invert button.
 
-Body face:
-- **Body** (15px/1.5): running prose. Measures capped 68ch–76ch; card bodies 68ch, conflict messages 76ch.
+The body face carries everything a reader has to parse:
+- **Body** (15px/1.55): running prose. Measures capped 68ch–76ch.
 - **Large** (0.9rem, `--t-lg`): layer names, practice row names, conflict layer names — anything naming a thing from `config.ts`.
-- **Small** (0.85rem, `--t-sm`): card bodies, cues, verdicts, how-to items, tables, probe text, inputs.
-- **Fine** (0.74rem, `--t-xs`): colophon, drill status, home row mod badges on caps.
-
-Below Display the display ramp is a tight cluster from 0.5rem to 0.8rem rather than a modular scale. The compression is the point: Silkscreen is a labelling face and never runs a sentence.
+- **Small** (0.85rem, `--t-sm`): card bodies, cues, verdicts, how-to items, tables, probe text, inputs, base-layer keycap legends.
+- **Fine** (0.78rem, `--t-xs`): colophon, drill status, state strip, home row mod badges.
+- **Cap** (0.72rem, `--t-cap`): the floor. Keycap corner legends, scale ticks, kind badges, severity tags, drill words.
+- **Mod glyph** (1rem bold, `--t-mod`): the ⇧ ⌘ ⌥ ⌃ badge on a keycap. It sits above the ramp because it is a symbol rather than text, and at cap size a symbol needs more room than a word to stay legible.
 
 ### Named Rules
 
-**The Interface-Words Rule.** Silkscreen sets only words the page owns: Board, Practice, Conflicts, Help, hold, sticky, mod-tap, breaks typing, latched, attempts land here. Anything sourced from `config.ts` (layer descriptions, mapped action names, conflict messages, the mapping table) is set in the body face. Silkscreen's ampersand reads as a dollar sign, and layer names contain ampersands.
+**The Chrome-Only Rule.** Silkscreen sets the menu bar, the page title, and card titles. Nothing else. A bitmap face below roughly 11px is unreadable, and every small thing on this page — keycap legends, badges, tick labels, drill words — is something you have to read rather than glance at. Two further reasons it never touches content: Silkscreen's ampersand reads as a dollar sign, and layer names come out of `config.ts` containing ampersands.
 
-**The Pixel-Ceiling Rule.** Silkscreen never runs above 1.05rem and never sets a paragraph. A block of running text in the display face is out of world.
+**The Eleven-Pixel Floor.** No text renders below `--t-cap` (0.72rem, ~11.5px). If something needs to be smaller to fit, the container is wrong.
+
+**The Pixel-Ceiling Rule.** Silkscreen never runs above 1.05rem and never sets a sentence. A block of running text in the display face is out of world.
 
 ## Layout
 
-A single centered column, `max-width: 1120px`, with a 1.1rem gutter and 4rem of bottom padding. The menu bar is full-bleed and sticky at the top with a 2px bottom rule; it is the only sticky element.
+A two-column workbench inside a centered page, `min-width: 1200px` and `max-width: 1400px`, with a 1.5rem gutter and 6rem of bottom padding. The board takes the left column and the practice panel a fixed 24rem on the right, separated by 1.5rem. Conflicts and Help run full width underneath. The menu bar is full-bleed and sticky at the top with a 2px bottom rule; it is the only sticky element.
 
-Order in the first viewport is fixed: menu bar, `h1`, the layer card row, then the board at full width. The state strip, the probe, and the fill legend sit directly under the board as a single welded unit (the strip borders down into the board wrapper, the probe borders up into it), so the board reads as one instrument rather than three stacked boxes.
+Order in the first viewport is fixed: menu bar, `h1`, the layer card row, then the board at full width. The state strip sits above the board and the probe directly under it, all three inside one `.stage` element that carries the deck edge, so the board reads as one instrument rather than three stacked boxes. The fill legend sits outside the stage, below it.
 
-Layer cards flow in a wrapping flex row with a 0.5rem gap, each card `flex: 1 1 0` with an 8.5rem floor, so a config with more layers packs tighter rather than scrolling.
+Layer cards flow in a wrapping flex row with a 0.6rem gap, each card `flex: 1 1 0` with an 8.5rem floor, so a config with more layers packs tighter rather than scrolling.
 
-The board is a column of flex rows with a 0.3rem gutter in both axes and a `min-width: 760px` inside a horizontally scrolling wrapper. Keycaps are `flex: 1` with a fixed 54px height rather than an aspect ratio, because a 6.25u spacebar with an aspect ratio would stretch its entire row. Width variance is carried by `flex` on the cap, which is emitted from the layout data.
+The board is a column of flex rows with a 0.34rem gutter in both axes and a `min-width: 760px` inside a horizontally scrolling wrapper. Keycaps are `flex: 1` with a fixed 54px height rather than an aspect ratio, because a 6.25u spacebar with an aspect ratio would stretch its entire row. Width variance is carried by `flex` on the cap, which is emitted from the layout data.
 
-Below the board, sections are cards separated by 2rem. Internal card padding is 0.85rem top, 0.9rem sides, 1rem bottom. There are no breakpoints and no mobile treatment: the page describes gestures that need a hardware keyboard, so the only responsive behavior is the board's horizontal scroll.
+Below the board, sections are cards separated by 3rem. Internal card padding is 1.2rem top, 1.3rem sides, 1.4rem bottom. There are no breakpoints. The board needs 760px and the panel 24rem, so under 1200px the page scrolls sideways rather than reflowing. This is deliberate: the page describes gestures that need a hardware keyboard, so a narrow window is a resized desktop window, never a phone.
 
 ### Named Rules
+
+**The One-Drill Rule.** The layer card row is the only selector on the page. It drives the board, the mapping table, the state strip, and the practice drill together, so exactly one drill is ever on screen and picking Numpad gets you the Numpad board and the Numpad drill at once. Rendering every layer's drill at once was what made the page a 2800px scroll.
+
+**The Wash Rule.** The mapped-key dither sits on a 5px grid, not a 3px one, because a key's own output is printed on top of it. The fill answers "is this claimed" from across the board and must never compete with the glyph it sits behind. Tightening the grid makes the board unskimmable.
+
+**The Symbol-Over-Word Rule.** Where a key sends a named command, the cap says the word (PgUp, Home, mute, vol +, Mission). Arrows are the one exception, because ← ↓ ↑ → carry direction faster than any word. Symbols that differ by a single stroke are banned outright: ⇞ against ⇟ failed the same way 🔉 against 🔊 did.
 
 **The Board-First Rule.** Nothing explanatory goes above the board. The reader wrote the config; instructions he has already read cost him on every visit. New guidance goes into the collapsed Help card or into the probe, never into a lede.
 

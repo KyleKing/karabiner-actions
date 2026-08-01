@@ -106,7 +106,7 @@ test("mappings render as glyphs, not raw key codes", () => {
   assert.equal(outputs.get("h"), "←");
   assert.equal(outputs.get("j"), "↓");
   assert.equal(outputs.get("y"), "⌥←");
-  assert.equal(outputs.get("u"), "⇞");
+  assert.equal(outputs.get("u"), "PgUp");
 });
 
 test("shifted number output renders as its symbol", () => {

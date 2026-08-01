@@ -33,11 +33,14 @@ fdf9541c.
     --rule: 2px;
     --display: "Silkscreen", Geneva, Verdana, sans-serif;
     --body: Geneva, Verdana, "DejaVu Sans", system-ui, sans-serif;
-    /* Two faces, one ramp each. Silkscreen sets the interface's own words and
-       tops out small because a pixel face gets illegible fast; the body face
-       carries everything that came out of config.ts. */
-    --t-display: 1.05rem; --t-title: .8rem; --t-ui: .7rem; --t-label: .55rem; --t-micro: .5rem;
-    --t-lg: .9rem; --t-sm: .85rem; --t-xs: .74rem;
+    /* Silkscreen is chrome only: the menu bar, the page title, card titles.
+       A bitmap face below ~11px is unreadable, and everything small on this
+       page is something you actually have to read, so the body face takes it.
+       Nothing renders under 11px. */
+    --t-display: 1.05rem; --t-title: .8rem; --t-menu: .7rem;
+    --t-lg: .9rem; --t-sm: .85rem; --t-xs: .78rem; --t-cap: .72rem;
+    /* The mod glyph is a symbol, not text: it has to read on a keycap. */
+    --t-mod: 1rem;
   }
   /* Dark is inversion, not a second palette. The machine only ever had one. */
   @media (prefers-color-scheme: dark) { :root { --paper: #000; --ink: #fff; } }
@@ -48,29 +51,29 @@ fdf9541c.
   html { background: var(--paper); }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
-    font: 15px/1.5 var(--body);
+    font: 15px/1.55 var(--body);
   }
   ::selection { background: var(--ink); color: var(--paper); }
 
   .skip {
     position: absolute; left: -9999px; top: 0; z-index: 10;
     background: var(--ink); color: var(--paper); padding: .5rem .8rem;
-    font-family: var(--display); font-size: var(--t-ui);
+    font-family: var(--display); font-size: var(--t-menu);
   }
   .skip:focus { left: 0; }
 
   .menubar {
     position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch;
     background: var(--paper); border-bottom: var(--rule) solid var(--ink);
-    font-family: var(--display); font-size: var(--t-ui); letter-spacing: .02em;
+    font-family: var(--display); font-size: var(--t-menu); letter-spacing: .02em;
   }
-  .menubar-mark { display: flex; align-items: center; gap: .5rem; padding: .55rem .8rem; font-weight: 700; }
+  .menubar-mark { display: flex; align-items: center; gap: .5rem; padding: .65rem .9rem; font-weight: 700; }
   .stackmark {
     width: 12px; height: 10px; border: 2px solid var(--ink); margin-top: 5px;
     box-shadow: 3px -3px 0 0 var(--paper), 3px -3px 0 2px var(--ink);
   }
   .menu { display: flex; margin-left: .5rem; }
-  .menu a { color: inherit; text-decoration: none; padding: .55rem .7rem; display: flex; align-items: center; }
+  .menu a { color: inherit; text-decoration: none; padding: .65rem .8rem; display: flex; align-items: center; }
   .menu a:hover, .menu a:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
   .invert {
     margin-left: auto; font: inherit; font-family: var(--display); cursor: pointer;
@@ -79,16 +82,23 @@ fdf9541c.
   }
   .invert:hover, .invert:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
 
-  main { display: block; padding: 1.1rem 1.1rem 4rem; max-width: 1120px; margin: 0 auto; }
+  /* The board is 760px at its narrowest and the practice panel needs 380px, so
+     the page has a floor and scrolls sideways under it rather than reflowing.
+     There is no phone case: these gestures need a hardware keyboard. */
+  main { display: block; padding: 1.75rem 1.5rem 6rem; min-width: 1200px; max-width: 1400px; margin: 0 auto; }
+  .workbench { display: flex; align-items: flex-start; gap: 1.5rem; }
+  .bench-board { flex: 1 1 auto; min-width: 0; }
+  .bench-panel { flex: 0 0 24rem; }
+  .bench-panel .card { margin: 0; }
   main:focus { outline: none; }
-  h1 { font-family: var(--display); font-size: var(--t-display); margin: 0 0 .2rem; }
+  h1 { font-family: var(--display); font-size: var(--t-display); margin: 0 0 1.2rem; }
 
   /* Layer cards: the index of the stack. */
-  .cardrow { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .cardrow { display: flex; flex-wrap: wrap; gap: .6rem; margin: 0 0 1.6rem; }
   .lcard {
     font: inherit; text-align: left; cursor: pointer; background: var(--paper); color: var(--ink);
     border: var(--rule) solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
-    padding: .4rem .55rem .45rem; display: flex; flex-direction: column; gap: .12rem;
+    padding: .55rem .65rem .6rem; display: flex; flex-direction: column; gap: .2rem;
     flex: 1 1 0; min-width: 8.5rem;
   }
   /* Layer names come out of config.ts, so they are set in the body face:
@@ -106,8 +116,8 @@ fdf9541c.
      empty/dither/solid on free/mapped/trigger, and one page cannot teach two
      meanings for the same three fills. */
   .badge {
-    align-self: flex-start; margin-top: .22rem; font-family: var(--display); font-size: var(--t-label);
-    letter-spacing: .04em; border: 1px solid var(--ink); padding: .1rem .32rem; line-height: 1.4;
+    align-self: flex-start; margin-top: .22rem; font-size: var(--t-cap);
+    letter-spacing: .02em; border: 1px solid var(--ink); padding: .1rem .32rem; line-height: 1.4;
     display: inline-block;
   }
   .lcard[aria-selected="true"] .badge { border-color: var(--paper); }
@@ -116,7 +126,7 @@ fdf9541c.
   .strip {
     display: none; align-items: center; gap: .6rem; flex-wrap: wrap;
     border: var(--rule) solid var(--ink); border-bottom: 0; padding: .4rem .6rem;
-    font-family: var(--display); font-size: var(--t-ui); letter-spacing: .02em;
+    font-size: var(--t-xs);
   }
   .strip.on { display: flex; }
   .st-state { background: var(--ink); color: var(--paper); padding: .12rem .35rem; }
@@ -125,16 +135,16 @@ fdf9541c.
   .kcap.up { border-style: dashed; }
   .st-exit { margin-left: auto; font-family: var(--body); font-size: var(--t-sm); letter-spacing: 0; }
 
-  /* The deck edge: the page's subject is a stack of layers, so the board is
-     drawn as the front card of one. */
-  .boardwrap {
-    overflow-x: auto; border: var(--rule) solid var(--ink); padding: .5rem;
-    background: var(--paper);
-    box-shadow: 4px 4px 0 var(--paper), 4px 4px 0 2px var(--ink),
-                9px 9px 0 var(--paper), 9px 9px 0 2px var(--ink);
+  /* The deck edge: the page's subject is a stack of layers, so the board and
+     its probe are drawn as the front card of one. */
+  .stage {
+    background: var(--paper); border: var(--rule) solid var(--ink);
+    box-shadow: 5px 5px 0 var(--paper), 5px 5px 0 2px var(--ink),
+                11px 11px 0 var(--paper), 11px 11px 0 2px var(--ink);
   }
-  .board { display: flex; flex-direction: column; gap: .3rem; min-width: 760px; }
-  .krow { display: flex; gap: .3rem; }
+  .boardwrap { overflow-x: auto; padding: .75rem; }
+  .board { display: flex; flex-direction: column; gap: .34rem; min-width: 760px; }
+  .krow { display: flex; gap: .34rem; }
   /* Fixed height, not aspect-ratio: wide caps like the 6.25u spacebar would
      otherwise stretch their whole row. */
   .key {
@@ -142,16 +152,16 @@ fdf9541c.
     background: var(--paper); display: flex; align-items: center; justify-content: center;
     min-width: 0; overflow: hidden;
   }
-  .key .legend { position: absolute; top: 3px; left: 4px; font-family: var(--display); font-size: var(--t-micro); }
-  .key .mod { position: absolute; top: 2px; right: 4px; font-size: var(--t-xs); font-weight: 700; }
+  .key .legend { position: absolute; top: 3px; left: 4px; font-size: var(--t-cap); }
+  .key .mod { position: absolute; top: 1px; right: 4px; font-size: var(--t-mod); font-weight: 700; line-height: 1.2; }
   .key .out { font-size: var(--t-display); font-weight: 700; text-align: center; padding: .6rem .15rem 0; line-height: 1.1; max-width: 100%; }
-  .key .out[data-len="medium"] { font-size: var(--t-title); }
-  .key .out[data-len="long"] { font-size: var(--t-label); padding-top: .55rem; }
+  .key .out[data-len="medium"] { font-size: var(--t-sm); }
+  .key .out[data-len="long"] { font-size: var(--t-cap); padding-top: .55rem; }
   /* On the base layer the printed letter is the content, so it leaves the
      corner for the middle of the cap. */
-  .board.base .key .legend { position: static; font-size: var(--t-title); }
+  .board.base .key .legend { position: static; font-size: var(--t-sm); }
   .key.mapped, .board.base .key.claimed {
-    background-image: radial-gradient(var(--ink) .5px, transparent .6px); background-size: 3px 3px;
+    background-image: radial-gradient(var(--ink) .6px, transparent .7px); background-size: 5px 5px;
   }
   /* Unmapped keys stay fully legible: an unclaimed key is what you are
      hunting for when you add a mapping. The empty cap already says "free". */
@@ -163,57 +173,61 @@ fdf9541c.
 
   /* The probe: one key, interrogated across every layer at once. */
   .probe {
-    border: var(--rule) solid var(--ink); border-top: 0; padding: .5rem .6rem; min-height: 3rem;
-    display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; font-size: var(--t-sm);
+    border-top: var(--rule) solid var(--ink); padding: .8rem .85rem; min-height: 3.2rem;
+    display: flex; align-items: baseline; gap: .9rem; flex-wrap: wrap; font-size: var(--t-sm);
   }
-  .probe-key { font-family: var(--display); font-size: var(--t-ui); }
-  .probe-list { display: flex; flex-wrap: wrap; gap: .15rem 1rem; margin: 0; padding: 0; list-style: none; }
-  .probe-list li { display: flex; gap: .35rem; }
+  .probe-key { font-weight: 700; font-size: var(--t-sm); }
+  .probe-list { display: flex; flex-wrap: wrap; gap: .15rem 0; margin: 0; padding: 0; list-style: none; }
+  .probe-list li { display: flex; gap: .4rem; padding: 0 .75rem; border-left: 1px solid var(--ink); }
+  .probe-list li:first-child { border-left: 0; padding-left: 0; }
   /* One-bit has no grey: secondary rank is carried by size and case, never
      by a faded ink. */
   .probe-list .pl { font-size: var(--t-xs); }
-  .probe-free { font-family: var(--display); font-size: var(--t-label); border: 1px solid var(--ink); padding: .1rem .35rem; }
+  .probe-free { font-size: var(--t-cap); border: 1px solid var(--ink); padding: .1rem .35rem; }
   .probe-hint { font-size: var(--t-sm); }
 
-  .legend-row { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin: .6rem 0 0; font-size: var(--t-sm); }
+  .legend-row { display: flex; flex-wrap: wrap; gap: .55rem 1.6rem; margin: 1.15rem 0 0; font-size: var(--t-sm); }
   .legend-row span { display: flex; align-items: center; gap: .4rem; }
   .swatch { width: 20px; height: 14px; border: var(--rule) solid var(--ink); }
-  .swatch.mapped { background-image: radial-gradient(var(--ink) .5px, transparent .6px); background-size: 3px 3px; }
+  .swatch.mapped { background-image: radial-gradient(var(--ink) .6px, transparent .7px); background-size: 5px 5px; }
   .swatch.trig { background: var(--ink); }
   .swatch.held { box-shadow: inset 0 0 0 3px var(--ink); }
   .swatch.exit { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px); }
 
   .card {
-    border: var(--rule) solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
-    padding: .85rem .9rem 1rem; margin: 2rem 0 0; background: var(--paper);
+    border: var(--rule) solid var(--ink); box-shadow: 5px 5px 0 var(--ink);
+    padding: 1.2rem 1.3rem 1.4rem; margin: 3rem 0 0; background: var(--paper);
   }
-  .card-title { font-family: var(--display); font-size: var(--t-title); margin: 0 0 .4rem; }
-  .card-body { margin: 0 0 .9rem; font-size: var(--t-sm); max-width: 68ch; }
+  .card-title { font-family: var(--display); font-size: var(--t-title); margin: 0 0 .7rem; }
+  .card-body { margin: 0 0 1.2rem; font-size: var(--t-sm); max-width: 68ch; }
 
   .conflicts { margin: 0; padding: 0; list-style: none; }
   .conflicts li {
-    border-top: 1px solid var(--ink); padding: .6rem 0 .65rem;
-    display: grid; grid-template-columns: auto auto 1fr; gap: .3rem .6rem; align-items: center;
+    border-top: 1px solid var(--ink); padding: .7rem 0 .75rem;
+    display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline;
   }
   .conflicts li b { font-size: var(--t-lg); }
-  .conflict-msg { grid-column: 1 / -1; font-size: var(--t-sm); max-width: 76ch; }
-  .tag { font-family: var(--display); font-size: var(--t-label); border: 1px solid var(--ink); padding: .1rem .3rem; justify-self: start; }
+  .conflict-msg { font-size: var(--t-sm); max-width: 76ch; }
+  .tag { font-size: var(--t-cap); border: 1px solid var(--ink); padding: .1rem .3rem; justify-self: start; }
   .tag-error { background: var(--ink); color: var(--paper); }
 
-  .rep { border-top: 1px solid var(--ink); padding: .9rem 0 .4rem; }
-  .rep:first-of-type { border-top: 0; padding-top: 0; }
-  .rep-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .35rem; }
+  /* Practice follows the layer cards: one drill on screen, never four. */
+  .rep { display: none; padding: .2rem 0 .2rem; }
+  .rep.on { display: block; }
+  .practice-none { display: none; margin: 0; font-size: var(--t-sm); }
+  .practice-none.on { display: block; }
+  .rep-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .7rem; }
   .rep-name { font-size: var(--t-lg); }
   .rep-head .badge { margin-top: 0; align-self: center; }
   .rep-target { font-size: var(--t-sm); }
-  .cue { margin: 0 0 .55rem; font-size: var(--t-sm); }
-  .cue-text { font-family: var(--display); font-size: var(--t-ui); border-bottom: var(--rule) solid var(--ink); padding-bottom: 2px; }
-  .scale { margin: 0 0 .4rem; max-width: 34rem; }
+  .cue { margin: 0 0 .8rem; font-size: var(--t-sm); }
+  .cue-text { font-weight: 700; font-size: var(--t-sm); border-bottom: var(--rule) solid var(--ink); padding-bottom: 2px; }
+  .scale { margin: 0 0 .6rem; max-width: 34rem; }
   .scale-track { position: relative; height: 48px; border: 1px solid var(--ink); border-bottom: 0; }
   .scale-line { position: absolute; top: 0; bottom: 0; border-left: var(--rule) dashed var(--ink); }
   .scale-line::after {
     content: attr(data-label); position: absolute; top: 2px; left: 4px;
-    white-space: nowrap; font-family: var(--display); font-size: var(--t-micro);
+    white-space: nowrap; font-size: var(--t-cap);
   }
   .marks { position: absolute; inset: 0; }
   .mark { position: absolute; bottom: 0; width: 6px; margin-left: -3px; border: 1px solid var(--ink); }
@@ -225,19 +239,14 @@ fdf9541c.
   .scale-ticks i { position: absolute; top: 0; width: 1px; height: 4px; background: var(--ink); font-style: normal; }
   .scale-ticks i::after {
     content: attr(data-ms); position: absolute; top: 5px; left: 0; transform: translateX(-50%);
-    font-family: var(--display); font-size: var(--t-micro); white-space: nowrap;
+    font-size: var(--t-cap); white-space: nowrap;
   }
-  .verdict { margin: .35rem 0 .6rem; font-size: var(--t-sm); min-height: 1.3em; max-width: 74ch; }
-  .verdict b { font-family: var(--display); font-size: var(--t-ui); }
-  .drill { border-top: 1px dashed var(--ink); padding-top: .55rem; }
-  .scale-empty {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
-    padding-right: .5rem; font-family: var(--display); font-size: var(--t-label);
-  }
-  .scale-track.has-reps .scale-empty { display: none; }
-  .practice-words { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
+  .verdict { margin: .55rem 0 1.1rem; font-size: var(--t-sm); min-height: 1.3em; max-width: 74ch; }
+  .verdict b { font-size: var(--t-sm); }
+  .drill { border-top: 1px dashed var(--ink); padding-top: .9rem; }
+  .practice-words { display: flex; flex-wrap: wrap; gap: .8rem 1.6rem; }
   .test-row { display: inline-flex; align-items: center; gap: .4rem; }
-  .test-word { font-family: var(--display); font-size: var(--t-label); }
+  .test-word { font-size: var(--t-cap); }
   .test-input {
     font: inherit; font-size: var(--t-sm); border: var(--rule) solid var(--ink); border-radius: 0;
     padding: .15rem .35rem; width: 6.5rem; background: var(--paper); color: var(--ink);
@@ -245,12 +254,12 @@ fdf9541c.
   .test-input:focus-visible { outline: none; border-style: dashed; }
   .test-status { font-size: var(--t-xs); min-height: 1.2em; }
 
-  .howto { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 74ch; }
-  .howto li { margin-bottom: .5rem; font-size: var(--t-sm); }
-  .howto b { font-family: var(--display); font-size: var(--t-ui); }
+  .howto { margin: 0 0 1.6rem; padding-left: 1.4rem; max-width: 74ch; }
+  .howto li { margin-bottom: .75rem; font-size: var(--t-sm); }
+  .howto b { font-size: var(--t-sm); }
   details.card > summary {
     font-family: var(--display); font-size: var(--t-title); cursor: pointer;
-    margin: -.85rem -.9rem .7rem; padding: .85rem .9rem; list-style: none;
+    margin: -1.2rem -1.3rem .9rem; padding: 1.2rem 1.3rem; list-style: none;
   }
   details.card > summary::-webkit-details-marker { display: none; }
   details.card > summary::before { content: "▶ "; }
@@ -258,11 +267,11 @@ fdf9541c.
   details.card > summary:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
 
   .maptable { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
-  .maptable caption { text-align: left; font-family: var(--display); font-size: var(--t-label); padding: .4rem 0 .35rem; }
-  .maptable th, .maptable td { border-bottom: 1px solid var(--ink); padding: .25rem .6rem .25rem 0; text-align: left; }
-  .maptable th { font-family: var(--display); font-size: var(--t-label); font-weight: 400; }
+  .maptable caption { text-align: left; font-weight: 700; font-size: var(--t-cap); padding: .4rem 0 .35rem; }
+  .maptable th, .maptable td { border-bottom: 1px solid var(--ink); padding: .4rem .8rem .4rem 0; text-align: left; }
+  .maptable th { font-size: var(--t-cap); font-weight: 400; }
 
-  .colophon { margin: 2.2rem 0 0; font-size: var(--t-xs); max-width: 70ch; }
+  .colophon { margin: 3rem 0 0; font-size: var(--t-xs); max-width: 70ch; }
 </style>
 <a class="skip" href="#main">Skip to the board</a>
 <nav class="menubar" aria-label="Sections">
@@ -280,13 +289,16 @@ fdf9541c.
 
   <div class="cardrow" id="cards" role="tablist" aria-label="Layers"><button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-g"><span class="lcard-name">Navigation Layer (Vim-style)</span><span class="lcard-chord">Space then G</span><span class="badge badge-hold">hold</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="layer-quote"><span class="lcard-name">Media &amp; System Control Layer</span><span class="lcard-chord">hold '</span><span class="badge badge-modtap">mod-tap</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-n"><span class="lcard-name">Numpad Layer (Right-hand)</span><span class="lcard-chord">Space then N</span><span class="badge badge-sticky">sticky</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-v"><span class="lcard-name">Number &amp; Symbol Layer (Space+V)</span><span class="lcard-chord">Space then V</span><span class="badge badge-sticky">sticky</span></button></div>
 
-  <div class="strip" id="strip" aria-hidden="true">
-    <span class="st-name"></span>
-    <span class="st-state"></span>
-    <span class="st-keys"></span>
-    <span class="st-exit"></span>
-  </div>
-  <div class="boardwrap"><div class="board" id="board"><div class="krow"><div class="key" data-code="grave_accent_and_tilde" role="img">
+  <div class="workbench">
+    <div class="bench-board">
+      <div class="strip" id="strip" aria-hidden="true">
+        <span class="st-name"></span>
+        <span class="st-state"></span>
+        <span class="st-keys"></span>
+        <span class="st-exit"></span>
+      </div>
+      <div class="stage">
+        <div class="boardwrap"><div class="board" id="board"><div class="krow"><div class="key" data-code="grave_accent_and_tilde" role="img">
           <span class="legend">`</span>
           <span class="mod"></span>
           <span class="out"></span>
@@ -523,21 +535,23 @@ fdf9541c.
           <span class="mod"></span>
           <span class="out"></span>
         </div></div></div></div>
-  <div class="probe" id="probe">
-    <span class="probe-hint">Point at a key to see what every layer does with it.</span>
-  </div>
-  <p class="legend-row">
-    <span><i class="swatch" aria-hidden="true"></i> free</span>
-    <span><i class="swatch mapped" aria-hidden="true"></i> mapped</span>
-    <span><i class="swatch trig" aria-hidden="true"></i> trigger</span>
-    <span><i class="swatch held" aria-hidden="true"></i> down now</span>
-    <span><i class="swatch exit" aria-hidden="true"></i> closes a sticky layer</span>
-    <span>⌘⌥⌃⇧ top right = home row mod</span>
-  </p>
-
-  <section class="card" id="practice" aria-labelledby="practice-h">
+        <div class="probe" id="probe">
+          <span class="probe-hint">Point at a key to see what every layer does with it.</span>
+        </div>
+      </div>
+      <p class="legend-row">
+        <span><i class="swatch" aria-hidden="true"></i> free</span>
+        <span><i class="swatch mapped" aria-hidden="true"></i> mapped</span>
+        <span><i class="swatch trig" aria-hidden="true"></i> trigger</span>
+        <span><i class="swatch held" aria-hidden="true"></i> down now</span>
+        <span><i class="swatch exit" aria-hidden="true"></i> closes a sticky layer</span>
+        <span>⌘⌥⌃⇧ top right = home row mod</span>
+      </p>
+    </div>
+    <aside class="bench-panel"><section class="card" id="practice" aria-labelledby="practice-h">
     <h2 class="card-title" id="practice-h">Practice</h2>
-    <p class="card-body">A rep is the whole gesture, not just the trigger: open the layer, then hit the key it cues. The newest attempt is solid and older ones step back. In the word boxes, type at normal speed — a mismatch there means the layer fired mid-word. Reps reset when you reload.</p>
+    <p class="card-body">A rep is the whole gesture: open the layer, then hit the key it cues. Newest attempt solid, older ones stepping back. Type the words at normal speed. A mismatch means the layer fired mid-word. Reps reset on reload.</p>
+    <p class="practice-none">Pick a layer above and its drill appears here.</p>
     <div class="rep" data-layer="duo-layer-spacebar-g" data-threshold="60">
         <div class="rep-head">
           <b class="rep-name">Navigation Layer (Vim-style)</b>
@@ -546,7 +560,7 @@ fdf9541c.
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
         <div class="scale" aria-hidden="true">
-          <div class="scale-track"><span class="scale-empty">attempts land here</span><div class="scale-line"></div><div class="marks"></div></div>
+          <div class="scale-track"><div class="scale-line"></div><div class="marks"></div></div>
           <div class="scale-ticks"></div>
         </div>
         <p class="verdict" role="status">No reps yet.</p>
@@ -567,7 +581,7 @@ fdf9541c.
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
         <div class="scale" aria-hidden="true">
-          <div class="scale-track"><span class="scale-empty">attempts land here</span><div class="scale-line"></div><div class="marks"></div></div>
+          <div class="scale-track"><div class="scale-line"></div><div class="marks"></div></div>
           <div class="scale-ticks"></div>
         </div>
         <p class="verdict" role="status">No reps yet.</p>
@@ -588,7 +602,7 @@ fdf9541c.
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
         <div class="scale" aria-hidden="true">
-          <div class="scale-track"><span class="scale-empty">attempts land here</span><div class="scale-line"></div><div class="marks"></div></div>
+          <div class="scale-track"><div class="scale-line"></div><div class="marks"></div></div>
           <div class="scale-ticks"></div>
         </div>
         <p class="verdict" role="status">No reps yet.</p>
@@ -609,7 +623,7 @@ fdf9541c.
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
         <div class="scale" aria-hidden="true">
-          <div class="scale-track"><span class="scale-empty">attempts land here</span><div class="scale-line"></div><div class="marks"></div></div>
+          <div class="scale-track"><div class="scale-line"></div><div class="marks"></div></div>
           <div class="scale-ticks"></div>
         </div>
         <p class="verdict" role="status">No reps yet.</p>
@@ -623,18 +637,19 @@ fdf9541c.
             <span class="test-status" role="status"></span>
           </span></div></div>
       </div>
-  </section>
+  </section></aside>
+  </div>
 
   <section class="card" id="conflicts" aria-labelledby="conflicts-h">
       <h2 class="card-title" id="conflicts-h">4 rules depend on ordering</h2>
       <p class="card-body">No conflicts. These layers work only because their rules sit before the mods rule. Do not reorder them.</p>
-      <ul class="conflicts"><li><b>Navigation Layer (Vim-style)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (j, k, l, semicolon, a). These work only because this rule is ordered before the mods rule — keep it there.</span></li><li><b>Media &amp; System Control Layer</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (l, j, k). These work only because this rule is ordered before the mods rule — keep it there.</span></li><li><b>Numpad Layer (Right-hand)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (j, k, l, semicolon). These work only because this rule is ordered before the mods rule — keep it there.</span></li><li><b>Number &amp; Symbol Layer (Space+V)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (a, s, d, f, j, k, l, semicolon). These work only because this rule is ordered before the mods rule — keep it there.</span></li></ul>
+      <ul class="conflicts"><li><b>Navigation Layer (Vim-style)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (j, k, l, semicolon, a).</span></li><li><b>Media &amp; System Control Layer</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (l, j, k).</span></li><li><b>Numpad Layer (Right-hand)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (j, k, l, semicolon).</span></li><li><b>Number &amp; Symbol Layer (Space+V)</b><span class="tag tag-warning">ordering</span><span class="conflict-msg">Maps home row mod keys (a, s, d, f, j, k, l, semicolon).</span></li></ul>
     </section>
 
   <details class="card" id="help" open>
-    <summary>Help — how the layers fire</summary>
+    <summary>Help: how the layers fire</summary>
     <ol class="howto">
-      <li><b>Hold chord.</b> Hold Space, then within 60ms hold the trigger key. The layer lives only while both stay down; release either to close it.</li>
+      <li><b>Hold chord.</b> Hold Space, then within 60ms hold the trigger key. The layer lives only while both stay down. Release either to close it.</li>
       <li><b>Sticky chord.</b> Hold Space, then within 60ms press the trigger. Release both and the layer stays on, so you can tap mapped keys freely. Escape or ⇪ closes it.</li>
       <li><b>Mod-tap.</b> Hold the trigger alone past its hold threshold. Tapping it quickly still types the character. The layer lives while the key stays down.</li>
     </ol>
@@ -648,7 +663,7 @@ fdf9541c.
   <p class="colophon">Read out of the compiled rules by npm run docs, so it cannot drift from config.ts. Hold a real chord and the board follows it, in the key order Karabiner enforces. Display type is Silkscreen, SIL Open Font License.</p>
 </main>
 <script>
-const DATA = {"layers":[{"id":"duo-layer-spacebar-g","description":"Navigation Layer (Vim-style)","kind":"chord","sticky":false,"exitKeys":[],"triggerKeys":["spacebar","g"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"h","to":"←"},{"from":"j","to":"↓"},{"from":"k","to":"↑"},{"from":"l","to":"→"},{"from":"u","to":"⇞"},{"from":"i","to":"⇟"},{"from":"n","to":"↖"},{"from":"m","to":"↘"},{"from":"y","to":"⌥←"},{"from":"o","to":"⌥→"},{"from":"x","to":"⌦"},{"from":"delete_or_backspace","to":"⌫"},{"from":"semicolon","to":"⇧→"},{"from":"a","to":"⇧←"}]},{"id":"layer-quote","description":"Media & System Control Layer","kind":"modTap","sticky":false,"exitKeys":[],"triggerKeys":["quote"],"threshold":250,"keyDownOrder":"n/a","mappings":[{"from":"h","to":"vol −"},{"from":"l","to":"vol +"},{"from":"j","to":"mute"},{"from":"u","to":"bright −"},{"from":"o","to":"bright +"},{"from":"n","to":"prev"},{"from":"comma","to":"play"},{"from":"period","to":"next"},{"from":"k","to":"Mission"},{"from":"i","to":"Launch"},{"from":"q","to":"⌃⌘q"}]},{"id":"duo-layer-spacebar-n","description":"Numpad Layer (Right-hand)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","n"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"j","to":"4"},{"from":"k","to":"5"},{"from":"l","to":"6"},{"from":"m","to":"1"},{"from":"comma","to":"2"},{"from":"period","to":"3"},{"from":"spacebar","to":"0"},{"from":"h","to":"0"},{"from":"p","to":"+"},{"from":"semicolon","to":"-"},{"from":"quote","to":"*"},{"from":"slash","to":"/"},{"from":"return_or_enter","to":"⏎"}]},{"id":"duo-layer-spacebar-v","description":"Number & Symbol Layer (Space+V)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","v"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"q","to":"1"},{"from":"w","to":"2"},{"from":"e","to":"3"},{"from":"r","to":"4"},{"from":"t","to":"5"},{"from":"y","to":"6"},{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"p","to":"0"},{"from":"a","to":"!"},{"from":"s","to":"@"},{"from":"d","to":"#"},{"from":"f","to":"$"},{"from":"g","to":"%"},{"from":"h","to":"^"},{"from":"j","to":"&"},{"from":"k","to":"*"},{"from":"l","to":"("},{"from":"semicolon","to":")"},{"from":"z","to":"{"},{"from":"x","to":"["},{"from":"c","to":"("},{"from":"v","to":"<"},{"from":"b","to":">"},{"from":"n","to":")"},{"from":"m","to":"]"},{"from":"comma","to":"}"},{"from":"period","to":"="},{"from":"slash","to":"+"},{"from":"hyphen","to":"-"},{"from":"equal_sign","to":"_"}]}],"homeRowMods":{"f":"left_shift","d":"left_control","s":"left_option","a":"left_command","j":"right_shift","k":"right_control","l":"right_option","semicolon":"right_command"},"browserCodes":{"Space":"spacebar","Semicolon":"semicolon","Quote":"quote","Comma":"comma","Period":"period","Slash":"slash","Minus":"hyphen","Equal":"equal_sign","BracketLeft":"open_bracket","BracketRight":"close_bracket","Backslash":"backslash","Backquote":"grave_accent_and_tilde","Backspace":"delete_or_backspace","Enter":"return_or_enter","Tab":"tab","CapsLock":"caps_lock"}};
+const DATA = {"layers":[{"id":"duo-layer-spacebar-g","description":"Navigation Layer (Vim-style)","kind":"chord","sticky":false,"exitKeys":[],"triggerKeys":["spacebar","g"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"h","to":"←"},{"from":"j","to":"↓"},{"from":"k","to":"↑"},{"from":"l","to":"→"},{"from":"u","to":"PgUp"},{"from":"i","to":"PgDn"},{"from":"n","to":"Home"},{"from":"m","to":"End"},{"from":"y","to":"⌥←"},{"from":"o","to":"⌥→"},{"from":"x","to":"⌦"},{"from":"delete_or_backspace","to":"⌫"},{"from":"semicolon","to":"⇧→"},{"from":"a","to":"⇧←"}]},{"id":"layer-quote","description":"Media & System Control Layer","kind":"modTap","sticky":false,"exitKeys":[],"triggerKeys":["quote"],"threshold":250,"keyDownOrder":"n/a","mappings":[{"from":"h","to":"vol −"},{"from":"l","to":"vol +"},{"from":"j","to":"mute"},{"from":"u","to":"bright −"},{"from":"o","to":"bright +"},{"from":"n","to":"prev"},{"from":"comma","to":"play"},{"from":"period","to":"next"},{"from":"k","to":"Mission"},{"from":"i","to":"Launch"},{"from":"q","to":"⌃⌘q"}]},{"id":"duo-layer-spacebar-n","description":"Numpad Layer (Right-hand)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","n"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"j","to":"4"},{"from":"k","to":"5"},{"from":"l","to":"6"},{"from":"m","to":"1"},{"from":"comma","to":"2"},{"from":"period","to":"3"},{"from":"spacebar","to":"0"},{"from":"h","to":"0"},{"from":"p","to":"+"},{"from":"semicolon","to":"-"},{"from":"quote","to":"*"},{"from":"slash","to":"/"},{"from":"return_or_enter","to":"⏎"}]},{"id":"duo-layer-spacebar-v","description":"Number & Symbol Layer (Space+V)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","v"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"q","to":"1"},{"from":"w","to":"2"},{"from":"e","to":"3"},{"from":"r","to":"4"},{"from":"t","to":"5"},{"from":"y","to":"6"},{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"p","to":"0"},{"from":"a","to":"!"},{"from":"s","to":"@"},{"from":"d","to":"#"},{"from":"f","to":"$"},{"from":"g","to":"%"},{"from":"h","to":"^"},{"from":"j","to":"&"},{"from":"k","to":"*"},{"from":"l","to":"("},{"from":"semicolon","to":")"},{"from":"z","to":"{"},{"from":"x","to":"["},{"from":"c","to":"("},{"from":"v","to":"<"},{"from":"b","to":">"},{"from":"n","to":")"},{"from":"m","to":"]"},{"from":"comma","to":"}"},{"from":"period","to":"="},{"from":"slash","to":"+"},{"from":"hyphen","to":"-"},{"from":"equal_sign","to":"_"}]}],"homeRowMods":{"f":"left_shift","d":"left_control","s":"left_option","a":"left_command","j":"right_shift","k":"right_control","l":"right_option","semicolon":"right_command"},"browserCodes":{"Space":"spacebar","Semicolon":"semicolon","Quote":"quote","Comma":"comma","Period":"period","Slash":"slash","Minus":"hyphen","Equal":"equal_sign","BracketLeft":"open_bracket","BracketRight":"close_bracket","Backslash":"backslash","Backquote":"grave_accent_and_tilde","Backspace":"delete_or_backspace","Enter":"return_or_enter","Tab":"tab","CapsLock":"caps_lock","Escape":"escape"}};
 const root = document.documentElement;
 const board = document.getElementById("board");
 const cards = [...document.querySelectorAll(".lcard")];
@@ -657,6 +672,8 @@ const byId = new Map(DATA.layers.map((l) => [l.id, l]));
 const strip = document.getElementById("strip");
 const probe = document.getElementById("probe");
 const mapBody = document.querySelector("#maptable tbody");
+const repEls = [...document.querySelectorAll(".rep")];
+const practiceNone = document.querySelector(".practice-none");
 const MOD_GLYPH = {
   left_command: "⌘", right_command: "⌘", left_control: "⌃", right_control: "⌃",
   left_option: "⌥", right_option: "⌥", left_shift: "⇧", right_shift: "⇧",
@@ -671,10 +688,11 @@ let preview = null;
 let stickyLatched = null;
 let probedCode = null;
 
+// Same names the Help card uses, so the strip and the instructions never
+// disagree about what closes a layer.
+const KEY_NAMES = { spacebar: "Space", quote: "'", escape: "Escape", caps_lock: "⇪" };
 function glyphFor(code) {
-  if (code === "spacebar") return "Space";
-  if (code === "quote") return "'";
-  return code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " ");
+  return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "));
 }
 
 function sends(layer, code) {
@@ -718,6 +736,8 @@ function paint(layerId, live) {
     card.setAttribute("aria-selected", on ? "true" : "false");
     card.tabIndex = on ? 0 : -1;
   }
+  for (const el of repEls) el.classList.toggle("on", el.dataset.layer === layerId);
+  practiceNone.classList.toggle("on", !layer);
   paintStrip(layer, live);
   paintTable(layer);
   if (probedCode) paintProbe(probedCode);
@@ -738,8 +758,8 @@ function paintStrip(layer, live) {
     .map((k) => '<span class="kcap' + (latched ? " up" : "") + '">' + glyphFor(k) + "</span>")
     .join("");
   strip.querySelector(".st-exit").textContent = latched
-    ? "keys released, still on — " + layer.exitKeys.map(glyphFor).join(" or ") + " closes it"
-    : "keep them down; release either to close";
+    ? "released, still on. " + layer.exitKeys.map(glyphFor).join(" or ") + " closes it"
+    : "keep both down. Release either to close";
 }
 
 function paintTable(layer) {
@@ -780,6 +800,7 @@ function paintProbe(code) {
 }
 
 for (const card of cards) {
+  card.addEventListener("mousedown", (event) => event.preventDefault());
   card.addEventListener("click", () => {
     pinned = card.dataset.layer;
     preview = null;
@@ -847,10 +868,12 @@ function chordLayer() {
 }
 
 // Typing into the drills must never be read as a gesture; that double reading
-// is what made the old trainer contradict itself.
+// is what made the old trainer contradict itself. Only text entry counts:
+// buttons and links keep the board listening, or selecting a layer would
+// silence the whole page until you clicked somewhere else.
 function inField(event) {
   const el = event.target;
-  return el instanceof HTMLElement && Boolean(el.closest("input, textarea, summary, button, a"));
+  return el instanceof HTMLElement && Boolean(el.closest("input, textarea, [contenteditable]"));
 }
 
 /* ---- Practice: a rep is the whole gesture ---- */
@@ -879,7 +902,6 @@ function record(rep, entry) {
   rep.history.unshift(entry);
   rep.cueIndex += 1;
   cue(rep);
-  rep.marks.parentElement.classList.add("has-reps");
   rep.marks.innerHTML = rep.history
     .slice(0, MAX_MARKS)
     .map((h, i) => {
@@ -890,14 +912,14 @@ function record(rep, entry) {
     })
     .join("");
   const values = rep.history.map((h) => h.value);
-  const landed = rep.history.filter((h) => h.ok).length;
+  const hits = rep.history.filter((h) => h.ok).length;
   const med = median(values);
   const off = med - rep.threshold;
   const side = rep.layer.kind === "chord"
     ? (off <= 0 ? Math.abs(off) + "ms of room" : off + "ms too slow")
-    : (off >= 0 ? off + "ms past the line" : Math.abs(off) + "ms short");
+    : (off >= 0 ? off + "ms over" : Math.abs(off) + "ms under");
   rep.verdict.innerHTML =
-    "<b>" + landed + "/" + rep.history.length + " landed</b> · median " + med + "ms · " + side +
+    "<b>" + hits + "/" + rep.history.length + " worked</b> · median " + med + "ms · " + side +
     "." + (rep.history[0].note ? " " + rep.history[0].note : "");
 }
 
@@ -973,7 +995,7 @@ addEventListener("keydown", (event) => {
         record(rep, {
           value: gap,
           ok,
-          note: ok ? "" : "Too slow — the chord never opened, so those keys would have typed themselves.",
+          note: ok ? "" : "Too slow. The chord never opened, so those keys would have typed themselves.",
         });
         rep.open = null;
       }
@@ -1072,7 +1094,7 @@ for (const input of document.querySelectorAll(".test-input")) {
       return;
     }
     if (typed !== word) {
-      status.textContent = 'the layer fired — got "' + input.value + '", wanted "' + word + '"';
+      status.textContent = 'the layer fired. Got "' + input.value + '", wanted "' + word + '"';
       return;
     }
     if (kind !== "chord") {
@@ -1081,7 +1103,7 @@ for (const input of document.querySelectorAll(".test-input")) {
     }
     if (capturedGap === null) status.textContent = "press ␣ right before " + word;
     else if (capturedGap > threshold) status.textContent = "clean, but the chord missed by " + (capturedGap - threshold) + "ms";
-    else status.textContent = "clean, chord landed at " + capturedGap + "ms";
+    else status.textContent = "clean, chord at " + capturedGap + "ms";
   };
 
   input.addEventListener("focus", () => {

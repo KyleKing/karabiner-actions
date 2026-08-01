@@ -97,4 +97,5 @@ export const BROWSER_CODE_TO_KEY: Record<string, string> = {
   Enter: "return_or_enter",
   Tab: "tab",
   CapsLock: "caps_lock",
+  Escape: "escape",
 };

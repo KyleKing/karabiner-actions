@@ -72,7 +72,7 @@ export const KEYBOARD_LAYOUT: KeyCap[][] = [
     { code: "left_control", label: "⌃", width: 1.25 },
     { code: "left_option", label: "⌥", width: 1.25 },
     { code: "left_command", label: "⌘", width: 1.25 },
-    { code: "spacebar", label: "", width: 6.25 },
+    { code: "spacebar", label: "space", width: 6.25 },
     { code: "right_command", label: "⌘", width: 1.25 },
     { code: "right_option", label: "⌥", width: 1.25 },
   ],

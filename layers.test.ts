@@ -19,6 +19,7 @@ const layer = (overrides: Partial<Layer> = {}): Layer => ({
   description: "Test Layer",
   kind: "chord",
   sticky: false,
+  exitKeys: [],
   triggerKeys: ["spacebar", "g"],
   threshold: 45,
   keyDownOrder: "strict",
@@ -105,7 +106,7 @@ test("mappings render as glyphs, not raw key codes", () => {
   assert.equal(outputs.get("h"), "←");
   assert.equal(outputs.get("j"), "↓");
   assert.equal(outputs.get("y"), "⌥←");
-  assert.equal(outputs.get("u"), "PgUp");
+  assert.equal(outputs.get("u"), "⇞");
 });
 
 test("shifted number output renders as its symbol", () => {

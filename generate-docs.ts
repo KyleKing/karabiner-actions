@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parameters } from "./config.ts";
+import { SILKSCREEN_BOLD, SILKSCREEN_REGULAR } from "./fonts.ts";
 import { BROWSER_CODE_TO_KEY, KEYBOARD_LAYOUT } from "./keyboard-layout.ts";
 import {
   type Conflict,
@@ -32,8 +33,38 @@ function riskWords(layer: Layer): string[] {
     : (MOD_TAP_RISK_WORDS[layer.triggerKeys[0] ?? ""] ?? []);
 }
 
-const TRIGGER_GLYPHS: Record<string, string> = { spacebar: "␣", quote: "'" };
+// "Space" spelled out, not ␣: at body sizes the open-box glyph reads as an
+// underscore, and half the page's instructions hang off it.
+const TRIGGER_GLYPHS: Record<string, string> = {
+  caps_lock: "⇪",
+  escape: "Escape",
+  quote: "'",
+  spacebar: "Space",
+};
 const triggerGlyph = (key: string) => TRIGGER_GLYPHS[key] ?? key.toUpperCase();
+
+// Hold, sticky, and mod-tap are three different gestures. The badge names the
+// kind and the state strip names what the layer is doing right now, so the two
+// never repeat a word.
+function layerKind(layer: Layer): "hold" | "sticky" | "modtap" {
+  if (layer.kind === "modTap") return "modtap";
+  return layer.sticky ? "sticky" : "hold";
+}
+
+// Read off the rules rather than restated, so renaming the escape hatch in
+// config.ts cannot leave the instructions lying.
+function stickyExits(layers: Layer[]): string {
+  const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(triggerGlyph);
+  if (keys.length === 0) return "Nothing";
+  if (keys.length === 1) return keys[0] as string;
+  return `${keys.slice(0, -1).join(", ")} or ${keys.at(-1)}`;
+}
+
+const KIND_LABEL: Record<string, string> = {
+  hold: "hold",
+  sticky: "sticky",
+  modtap: "mod-tap",
+};
 
 const escapeHtml = (s: string) =>
   s.replace(
@@ -51,67 +82,73 @@ const escapeHtml = (s: string) =>
 function renderConflicts(conflicts: Conflict[]): string {
   const errors = conflicts.filter((c) => c.severity === "error");
   if (conflicts.length === 0) {
-    return `<div class="banner ok">No conflicts detected.</div>`;
+    return `<section class="card" id="conflicts" aria-labelledby="conflicts-h">
+      <h2 class="card-title" id="conflicts-h">Conflicts</h2>
+      <p class="card-body">None. Every trigger clears the home row mods, the profile threshold, and the other layers.</p>
+    </section>`;
   }
   const items = conflicts
     .map(
       (c) =>
-        `<li class="${c.severity}"><strong>${escapeHtml(c.layer)}</strong>${escapeHtml(c.message)}</li>`,
+        `<li><b>${escapeHtml(c.layer)}</b><span class="tag tag-${c.severity}">${c.severity === "error" ? "breaks typing" : "ordering"}</span><span class="conflict-msg">${escapeHtml(c.message)}</span></li>`,
     )
     .join("");
   const heading = errors.length
     ? `${errors.length} conflict${errors.length === 1 ? "" : "s"} that will affect typing`
-    : `No conflicts. ${conflicts.length} note${conflicts.length === 1 ? "" : "s"} on rule ordering.`;
-  return `<details class="banner ${errors.length ? "bad" : "warn"}" ${errors.length ? "open" : ""}>
-      <summary>${escapeHtml(heading)}</summary>
+    : `${conflicts.length} rule${conflicts.length === 1 ? "" : "s"} depend on ordering`;
+  const lede = errors.length
+    ? "Fix these before rebuilding the profile."
+    : "No conflicts. These layers work only because their rules sit before the mods rule. Do not reorder them.";
+  return `<section class="card" id="conflicts" aria-labelledby="conflicts-h">
+      <h2 class="card-title" id="conflicts-h">${escapeHtml(heading)}</h2>
+      <p class="card-body">${escapeHtml(lede)}</p>
       <ul class="conflicts">${items}</ul>
-    </details>`;
+    </section>`;
 }
 
 function renderPractice(layers: Layer[]): string {
   const rows = layers
     .map((l) => {
       const words = riskWords(l);
-      if (words.length === 0) return "";
+      const kind = layerKind(l);
+      const trigger = triggerGlyph(l.triggerKeys[0] ?? "");
+      const second = l.triggerKeys[1] ? triggerGlyph(l.triggerKeys[1]) : "";
       const target =
         l.kind === "chord"
-          ? `gap between ${l.triggerKeys.map(triggerGlyph).join(" and ")} &le; ${l.threshold}ms`
-          : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")} &ge; ${l.threshold}ms`;
+          ? `${trigger} then ${second} within ${l.threshold}ms`
+          : `hold ${trigger} past ${l.threshold}ms`;
       const inputs = words
         .map((w) => {
-          const label = l.kind === "chord" ? `␣ then ${w}` : w;
+          const id = `t-${l.id}-${w.replace(/\W/g, "")}`;
           return `<span class="test-row">
-            <span class="test-word">${label}</span>
-            <input class="test-input" type="text" data-word="${w}" data-layer="${l.id}" data-kind="${l.kind}" data-threshold="${l.threshold}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-            <span class="test-status"></span>
+            <label class="test-word" for="${id}">${escapeHtml(l.kind === "chord" ? `Space then ${w}` : w)}</label>
+            <input class="test-input" id="${id}" type="text" data-word="${w}" data-layer="${l.id}" data-kind="${l.kind}" data-threshold="${l.threshold}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <span class="test-status" role="status"></span>
           </span>`;
         })
         .join("");
-      const holdBar =
-        l.kind === "modTap"
-          ? `<div class="hold-bar-wrap">
-              <label class="hold-toggle"><input type="checkbox" class="hold-toggle-input" checked> show target zone while holding (always shown after release)</label>
-              <div class="hold-bar" data-layer="${l.id}">
-                <div class="hold-zone"></div>
-                <div class="hold-fill"></div>
-              </div>
-              <span class="hold-result"></span>
-            </div>`
-          : "";
-      return `<div class="practice-row">
-        <div class="practice-head">
-          <strong>${escapeHtml(l.description)}</strong>
-          <span class="practice-target">${target}</span>
-          <span class="practice-readout" data-layer="${l.id}"></span>
+      const wordBlock = inputs
+        ? `<div class="drill"><div class="practice-words">${inputs}</div></div>`
+        : "";
+      return `<div class="rep" data-layer="${l.id}" data-threshold="${l.threshold}">
+        <div class="rep-head">
+          <b class="rep-name">${escapeHtml(l.description)}</b>
+          <span class="badge badge-${kind}">${KIND_LABEL[kind]}</span>
+          <span class="rep-target">${escapeHtml(target)}</span>
         </div>
-        ${holdBar}<div class="practice-words">${inputs}</div>
+        <p class="cue">Next rep: <span class="cue-text"></span></p>
+        <div class="scale" aria-hidden="true">
+          <div class="scale-track"><span class="scale-empty">attempts land here</span><div class="scale-line"></div><div class="marks"></div></div>
+          <div class="scale-ticks"></div>
+        </div>
+        <p class="verdict" role="status">No reps yet.</p>
+        ${wordBlock}
       </div>`;
     })
     .join("");
-  if (!rows) return "";
-  return `<section class="practice">
-    <h2>Timing practice</h2>
-    <p class="hint">Type each word at normal speed, not deliberately slow. For a chord layer, press Space right before it, same as in real prose. A mismatch below means this layer misfired mid-word (or the chord didn't land), not a typo.</p>
+  return `<section class="card" id="practice" aria-labelledby="practice-h">
+    <h2 class="card-title" id="practice-h">Practice</h2>
+    <p class="card-body">A rep is the whole gesture, not just the trigger: open the layer, then hit the key it cues. The newest attempt is solid and older ones step back. In the word boxes, type at normal speed — a mismatch there means the layer fired mid-word. Reps reset when you reload.</p>
     ${rows}
   </section>`;
 }
@@ -121,16 +158,16 @@ function renderKeyboard(): string {
     const caps = row
       .map((cap) => {
         const style = cap.width ? ` style="flex:${cap.width}"` : "";
-        return `<div class="key" data-code="${cap.code}"${style}>
+        return `<div class="key" data-code="${cap.code}"${style} role="img">
           <span class="legend">${escapeHtml(cap.label)}</span>
           <span class="mod"></span>
           <span class="out"></span>
         </div>`;
       })
       .join("");
-    return `<div class="row">${caps}</div>`;
+    return `<div class="krow">${caps}</div>`;
   }).join("");
-  return `<div class="keyboard" id="keyboard">${rows}</div>`;
+  return `<div class="board" id="board">${rows}</div>`;
 }
 
 function buildPage(): string {
@@ -145,207 +182,513 @@ function buildPage(): string {
     browserCodes: BROWSER_CODE_TO_KEY,
   };
 
-  const tabs = [
-    `<button type="button" class="tab active" data-layer="base">Base</button>`,
+  const cards = [
+    `<button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button>`,
     ...layers.map((l) => {
+      const kind = layerKind(l);
       const chord =
         l.kind === "chord"
-          ? l.triggerKeys.map(triggerGlyph).join(" → ")
+          ? l.triggerKeys.map(triggerGlyph).join(" then ")
           : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`;
-      return `<button type="button" class="tab" data-layer="${l.id}">${escapeHtml(l.description)}<span class="chord">${chord}</span></button>`;
+      return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${l.id}"><span class="lcard-name">${escapeHtml(l.description)}</span><span class="lcard-chord">${chord}</span><span class="badge badge-${kind}">${KIND_LABEL[kind]}</span></button>`;
     }),
   ].join("");
 
+  const howto = `<ol class="howto">
+      <li><b>Hold chord.</b> Hold Space, then within ${profileThreshold}ms hold the trigger key. The layer lives only while both stay down; release either to close it.</li>
+      <li><b>Sticky chord.</b> Hold Space, then within ${profileThreshold}ms press the trigger. Release both and the layer stays on, so you can tap mapped keys freely. ${escapeHtml(stickyExits(layers))} closes it.</li>
+      <li><b>Mod-tap.</b> Hold the trigger alone past its hold threshold. Tapping it quickly still types the character. The layer lives while the key stays down.</li>
+    </ol>`;
+
   return `<meta charset="utf-8">
+<!--
+THESIS: A generated keymap that behaves like the config it came from. Refuses the
+keymap-viewer grid: rounded caps, a blue accent, and instructions stacked on top of the
+board. Corner legends stay — the printed letter and the mod badge both carry weight.
+OWN-WORLD: One-bit. Ink on paper, no color anywhere; four dither steps carry every state
+a palette would. Square 2px rules, solid offset drop shadows, cards under a menu bar,
+active states inverting to solid ink. Silkscreen pixel display over a Geneva-class body.
+Dark mode is inversion, the way the machine did it.
+STORY: He edits config.ts, regenerates, and looks. The board says what changed, what a
+key does, and what is free. Practice says whether a threshold fits his hands.
+FIRST VIEWPORT: Menu bar, layer cards carrying kind badges, then the board at full width.
+No prose above it; the how-to lives under Help.
+FORM: Shoebox Stack (HyperCard), the challenger taken over grounded candidate 5, staged
+with the twinned probe generalized to interrogate one key across every layer. Seed
+fdf9541c.
+-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Karabiner Layers</title>
 <style>
+  /* Silkscreen by Jason Kottke, SIL Open Font License 1.1. Embedded so the page
+     still works opened straight off disk. */
+  @font-face {
+    font-family: "Silkscreen"; font-style: normal; font-weight: 400; font-display: block;
+    src: url("${SILKSCREEN_REGULAR}") format("woff2");
+  }
+  @font-face {
+    font-family: "Silkscreen"; font-style: normal; font-weight: 700; font-display: block;
+    src: url("${SILKSCREEN_BOLD}") format("woff2");
+  }
   :root {
-    color-scheme: light dark;
-    --bg: #fbfbfd; --panel: #fff; --ink: #1c1c1f; --muted: #6b6b76;
-    --line: #dcdce4; --cap: #f4f4f8; --accent: #3b5bdb; --accent-ink: #fff;
-    --ok: #2b8a3e; --warn: #b45309; --bad: #c92a2a; --out: #1864ab;
+    --paper: #fff; --ink: #000;
+    --rule: 2px;
+    --display: "Silkscreen", Geneva, Verdana, sans-serif;
+    --body: Geneva, Verdana, "DejaVu Sans", system-ui, sans-serif;
+    /* Two faces, one ramp each. Silkscreen sets the interface's own words and
+       tops out small because a pixel face gets illegible fast; the body face
+       carries everything that came out of config.ts. */
+    --t-display: 1.05rem; --t-title: .8rem; --t-ui: .7rem; --t-label: .55rem; --t-micro: .5rem;
+    --t-lg: .9rem; --t-sm: .85rem; --t-xs: .74rem;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #131317; --panel: #1b1b21; --ink: #ececf0; --muted: #9a9aa8;
-      --line: #33333f; --cap: #24242c; --accent: #748ffc; --accent-ink: #131317;
-      --ok: #69db7c; --warn: #fcc419; --bad: #ff8787; --out: #74c0fc;
-    }
-  }
-  :root[data-theme="light"] {
-    --bg: #fbfbfd; --panel: #fff; --ink: #1c1c1f; --muted: #6b6b76;
-    --line: #dcdce4; --cap: #f4f4f8; --accent: #3b5bdb; --accent-ink: #fff;
-    --ok: #2b8a3e; --warn: #b45309; --bad: #c92a2a; --out: #1864ab;
-  }
-  :root[data-theme="dark"] {
-    --bg: #131317; --panel: #1b1b21; --ink: #ececf0; --muted: #9a9aa8;
-    --line: #33333f; --cap: #24242c; --accent: #748ffc; --accent-ink: #131317;
-    --ok: #69db7c; --warn: #fcc419; --bad: #ff8787; --out: #74c0fc;
-  }
+  /* Dark is inversion, not a second palette. The machine only ever had one. */
+  @media (prefers-color-scheme: dark) { :root { --paper: #000; --ink: #fff; } }
+  :root[data-invert="on"] { --paper: #000; --ink: #fff; }
+  :root[data-invert="off"] { --paper: #fff; --ink: #000; }
+
   * { box-sizing: border-box; }
+  html { background: var(--paper); }
   body {
-    margin: 0; padding: 2rem 1.25rem 4rem; background: var(--bg); color: var(--ink);
-    font: 15px/1.55 ui-sans-serif, -apple-system, "SF Pro Text", system-ui, sans-serif;
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 15px/1.5 var(--body);
   }
-  .wrap { max-width: 1080px; margin: 0 auto; }
-  h1 { font-size: 1.5rem; margin: 0 0 .25rem; letter-spacing: -.01em; }
-  .sub { color: var(--muted); margin: 0 0 1.5rem; }
-  .banner { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem; margin-bottom: 1.5rem; background: var(--panel); }
-  .banner.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
-  .banner.warn summary { color: var(--ok); }
-  .banner.bad summary { color: var(--bad); }
-  .banner summary { cursor: pointer; font-weight: 600; }
-  .conflicts { margin: .75rem 0 0; padding-left: 1.1rem; }
-  .conflicts li { margin-bottom: .5rem; color: var(--muted); }
-  .conflicts li strong { display: block; color: var(--ink); font-weight: 600; }
-  .conflicts li.error strong::after { content: " · error"; color: var(--bad); font-weight: 500; }
-  .conflicts li.warning strong::after { content: " · note"; color: var(--warn); font-weight: 500; }
-  .tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1.1rem; }
-  .tab {
-    font: inherit; font-size: .85rem; cursor: pointer; border: 1px solid var(--line);
-    background: var(--panel); color: var(--ink); border-radius: 8px; padding: .4rem .7rem;
-    display: flex; flex-direction: column; gap: .1rem; text-align: left; line-height: 1.25;
+  ::selection { background: var(--ink); color: var(--paper); }
+
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 10;
+    background: var(--ink); color: var(--paper); padding: .5rem .8rem;
+    font-family: var(--display); font-size: var(--t-ui);
   }
-  .tab .chord { font-size: .72rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, monospace; }
-  .tab.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .tab.active .chord { color: inherit; opacity: .8; }
-  .board { overflow-x: auto; }
-  .keyboard {
-    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-    padding: .55rem; display: flex; flex-direction: column; gap: .3rem;
-    min-width: 720px; max-width: 860px; margin: 0 auto;
+  .skip:focus { left: 0; }
+
+  .menubar {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: stretch;
+    background: var(--paper); border-bottom: var(--rule) solid var(--ink);
+    font-family: var(--display); font-size: var(--t-ui); letter-spacing: .02em;
   }
-  .row { display: flex; gap: .3rem; }
+  .menubar-mark { display: flex; align-items: center; gap: .5rem; padding: .55rem .8rem; font-weight: 700; }
+  .stackmark {
+    width: 12px; height: 10px; border: 2px solid var(--ink); margin-top: 5px;
+    box-shadow: 3px -3px 0 0 var(--paper), 3px -3px 0 2px var(--ink);
+  }
+  .menu { display: flex; margin-left: .5rem; }
+  .menu a { color: inherit; text-decoration: none; padding: .55rem .7rem; display: flex; align-items: center; }
+  .menu a:hover, .menu a:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+  .invert {
+    margin-left: auto; font: inherit; font-family: var(--display); cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 0;
+    border-left: var(--rule) solid var(--ink); padding: .55rem .8rem;
+  }
+  .invert:hover, .invert:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+
+  main { display: block; padding: 1.1rem 1.1rem 4rem; max-width: 1120px; margin: 0 auto; }
+  main:focus { outline: none; }
+  h1 { font-family: var(--display); font-size: var(--t-display); margin: 0 0 .2rem; }
+
+  /* Layer cards: the index of the stack. */
+  .cardrow { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .lcard {
+    font: inherit; text-align: left; cursor: pointer; background: var(--paper); color: var(--ink);
+    border: var(--rule) solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+    padding: .4rem .55rem .45rem; display: flex; flex-direction: column; gap: .12rem;
+    flex: 1 1 0; min-width: 8.5rem;
+  }
+  /* Layer names come out of config.ts, so they are set in the body face:
+     Silkscreen labels the interface's own words, not the config's. */
+  .lcard-name { font-weight: 700; font-size: var(--t-lg); line-height: 1.3; }
+  .lcard-chord { font-size: var(--t-sm); }
+  .lcard:hover { transform: translate(1px, 1px); box-shadow: 2px 2px 0 var(--ink); }
+  .lcard:focus-visible { outline: var(--rule) dashed var(--ink); outline-offset: 3px; }
+  .lcard[aria-selected="true"] {
+    background: var(--ink); color: var(--paper); box-shadow: none; transform: translate(3px, 3px);
+  }
+  .lcard[aria-selected="true"] .badge { border-color: var(--paper); }
+
+  /* The word carries the kind. No fill chip: the board legend already spends
+     empty/dither/solid on free/mapped/trigger, and one page cannot teach two
+     meanings for the same three fills. */
+  .badge {
+    align-self: flex-start; margin-top: .22rem; font-family: var(--display); font-size: var(--t-label);
+    letter-spacing: .04em; border: 1px solid var(--ink); padding: .1rem .32rem; line-height: 1.4;
+    display: inline-block;
+  }
+  .lcard[aria-selected="true"] .badge { border-color: var(--paper); }
+
+  /* State strip: what the layer is doing right now. Absent unless one is live. */
+  .strip {
+    display: none; align-items: center; gap: .6rem; flex-wrap: wrap;
+    border: var(--rule) solid var(--ink); border-bottom: 0; padding: .4rem .6rem;
+    font-family: var(--display); font-size: var(--t-ui); letter-spacing: .02em;
+  }
+  .strip.on { display: flex; }
+  .st-state { background: var(--ink); color: var(--paper); padding: .12rem .35rem; }
+  .st-keys { display: flex; gap: .25rem; }
+  .kcap { border: 1px solid var(--ink); padding: .06rem .3rem; }
+  .kcap.up { border-style: dashed; }
+  .st-exit { margin-left: auto; font-family: var(--body); font-size: var(--t-sm); letter-spacing: 0; }
+
+  /* The deck edge: the page's subject is a stack of layers, so the board is
+     drawn as the front card of one. */
+  .boardwrap {
+    overflow-x: auto; border: var(--rule) solid var(--ink); padding: .5rem;
+    background: var(--paper);
+    box-shadow: 4px 4px 0 var(--paper), 4px 4px 0 2px var(--ink),
+                9px 9px 0 var(--paper), 9px 9px 0 2px var(--ink);
+  }
+  .board { display: flex; flex-direction: column; gap: .3rem; min-width: 760px; }
+  .krow { display: flex; gap: .3rem; }
   /* Fixed height, not aspect-ratio: wide caps like the 6.25u spacebar would
      otherwise stretch their whole row. */
   .key {
-    flex: 1; position: relative; height: 54px; border: 1px solid var(--line);
-    border-radius: 6px; background: var(--cap); display: flex; align-items: center;
-    justify-content: center; min-width: 0; overflow: hidden;
+    flex: 1; position: relative; height: 54px; border: var(--rule) solid var(--ink);
+    background: var(--paper); display: flex; align-items: center; justify-content: center;
+    min-width: 0; overflow: hidden;
   }
-  .key .legend { position: absolute; top: 2px; left: 5px; font-size: .7rem; font-weight: 600; color: var(--muted); }
-  .key .mod { position: absolute; top: 2px; right: 5px; font-size: .8rem; font-weight: 700; color: var(--accent); }
-  .key .out {
-    font-size: 1.05rem; font-weight: 700; color: var(--out); text-align: center;
-    padding: .5rem .15rem 0; line-height: 1.12; max-width: 100%; overflow: hidden;
+  .key .legend { position: absolute; top: 3px; left: 4px; font-family: var(--display); font-size: var(--t-micro); }
+  .key .mod { position: absolute; top: 2px; right: 4px; font-size: var(--t-xs); font-weight: 700; }
+  .key .out { font-size: var(--t-display); font-weight: 700; text-align: center; padding: .6rem .15rem 0; line-height: 1.1; max-width: 100%; }
+  .key .out[data-len="medium"] { font-size: var(--t-title); }
+  .key .out[data-len="long"] { font-size: var(--t-label); padding-top: .55rem; }
+  /* On the base layer the printed letter is the content, so it leaves the
+     corner for the middle of the cap. */
+  .board.base .key .legend { position: static; font-size: var(--t-title); }
+  .key.mapped, .board.base .key.claimed {
+    background-image: radial-gradient(var(--ink) .5px, transparent .6px); background-size: 3px 3px;
   }
-  .key .out[data-len="medium"] { font-size: .78rem; }
-  .key .out[data-len="long"] { font-size: .6rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
-  /* On the base layer the printed letter is the content, so it moves out of the
-     corner and into the middle of the cap. */
-  .keyboard.base .key .legend {
-    position: static; font-size: 1.05rem; font-weight: 600; color: var(--ink);
+  /* Unmapped keys stay fully legible: an unclaimed key is what you are
+     hunting for when you add a mapping. The empty cap already says "free". */
+  .key.trigger { background: var(--ink); color: var(--paper); }
+  .key.exit { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px); }
+  .key.down { box-shadow: inset 0 0 0 3px var(--ink); }
+  .key.trigger.down { box-shadow: inset 0 0 0 3px var(--paper); }
+  .key.probed { outline: var(--rule) dashed var(--ink); outline-offset: -6px; }
+
+  /* The probe: one key, interrogated across every layer at once. */
+  .probe {
+    border: var(--rule) solid var(--ink); border-top: 0; padding: .5rem .6rem; min-height: 3rem;
+    display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; font-size: var(--t-sm);
   }
-  .key.mapped { background: color-mix(in srgb, var(--out) 14%, var(--cap)); border-color: color-mix(in srgb, var(--out) 35%, var(--line)); }
-  .key.unmapped { opacity: .5; }
-  .key.unmapped .legend { color: var(--muted); }
-  .key.trigger { background: color-mix(in srgb, var(--accent) 22%, var(--cap)); border-color: var(--accent); }
-  .key.trigger .legend { color: var(--accent); }
-  .key.live { box-shadow: 0 0 0 2px var(--accent) inset; }
-  .hint { color: var(--muted); font-size: .85rem; margin-top: 1rem; }
-  .howto { margin: 0 0 1.5rem; padding-left: 1.3rem; }
-  .howto li { margin-bottom: .3rem; }
-  kbd { font: inherit; font-family: ui-monospace, SFMono-Regular, monospace; font-size: .85em;
-        border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3em; }
-  .practice { margin-top: 2rem; }
-  .practice h2 { font-size: 1.05rem; margin: 0 0 .4rem; }
-  .practice-row { border: 1px solid var(--line); border-radius: 10px; padding: .6rem .8rem; margin-bottom: .6rem; background: var(--panel); }
-  .practice-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin-bottom: .4rem; }
-  .practice-target { color: var(--muted); font-size: .8rem; }
-  .practice-readout { font-size: .8rem; font-weight: 600; font-family: ui-monospace, SFMono-Regular, monospace; }
-  .practice-readout.ok { color: var(--ok); }
-  .practice-readout.bad { color: var(--bad); }
-  .practice-words { display: flex; flex-wrap: wrap; gap: .8rem; align-items: center; }
+  .probe-key { font-family: var(--display); font-size: var(--t-ui); }
+  .probe-list { display: flex; flex-wrap: wrap; gap: .15rem 1rem; margin: 0; padding: 0; list-style: none; }
+  .probe-list li { display: flex; gap: .35rem; }
+  /* One-bit has no grey: secondary rank is carried by size and case, never
+     by a faded ink. */
+  .probe-list .pl { font-size: var(--t-xs); }
+  .probe-free { font-family: var(--display); font-size: var(--t-label); border: 1px solid var(--ink); padding: .1rem .35rem; }
+  .probe-hint { font-size: var(--t-sm); }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: .35rem 1.2rem; margin: .6rem 0 0; font-size: var(--t-sm); }
+  .legend-row span { display: flex; align-items: center; gap: .4rem; }
+  .swatch { width: 20px; height: 14px; border: var(--rule) solid var(--ink); }
+  .swatch.mapped { background-image: radial-gradient(var(--ink) .5px, transparent .6px); background-size: 3px 3px; }
+  .swatch.trig { background: var(--ink); }
+  .swatch.held { box-shadow: inset 0 0 0 3px var(--ink); }
+  .swatch.exit { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px); }
+
+  .card {
+    border: var(--rule) solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
+    padding: .85rem .9rem 1rem; margin: 2rem 0 0; background: var(--paper);
+  }
+  .card-title { font-family: var(--display); font-size: var(--t-title); margin: 0 0 .4rem; }
+  .card-body { margin: 0 0 .9rem; font-size: var(--t-sm); max-width: 68ch; }
+
+  .conflicts { margin: 0; padding: 0; list-style: none; }
+  .conflicts li {
+    border-top: 1px solid var(--ink); padding: .6rem 0 .65rem;
+    display: grid; grid-template-columns: auto auto 1fr; gap: .3rem .6rem; align-items: center;
+  }
+  .conflicts li b { font-size: var(--t-lg); }
+  .conflict-msg { grid-column: 1 / -1; font-size: var(--t-sm); max-width: 76ch; }
+  .tag { font-family: var(--display); font-size: var(--t-label); border: 1px solid var(--ink); padding: .1rem .3rem; justify-self: start; }
+  .tag-error { background: var(--ink); color: var(--paper); }
+
+  .rep { border-top: 1px solid var(--ink); padding: .9rem 0 .4rem; }
+  .rep:first-of-type { border-top: 0; padding-top: 0; }
+  .rep-head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .35rem; }
+  .rep-name { font-size: var(--t-lg); }
+  .rep-head .badge { margin-top: 0; align-self: center; }
+  .rep-target { font-size: var(--t-sm); }
+  .cue { margin: 0 0 .55rem; font-size: var(--t-sm); }
+  .cue-text { font-family: var(--display); font-size: var(--t-ui); border-bottom: var(--rule) solid var(--ink); padding-bottom: 2px; }
+  .scale { margin: 0 0 .4rem; max-width: 34rem; }
+  .scale-track { position: relative; height: 48px; border: 1px solid var(--ink); border-bottom: 0; }
+  .scale-line { position: absolute; top: 0; bottom: 0; border-left: var(--rule) dashed var(--ink); }
+  .scale-line::after {
+    content: attr(data-label); position: absolute; top: 2px; left: 4px;
+    white-space: nowrap; font-family: var(--display); font-size: var(--t-micro);
+  }
+  .marks { position: absolute; inset: 0; }
+  .mark { position: absolute; bottom: 0; width: 6px; margin-left: -3px; border: 1px solid var(--ink); }
+  .mark.age0 { background: var(--ink); height: 100%; }
+  .mark.age1 { background-color: var(--ink); background-image: radial-gradient(var(--paper) .55px, transparent .65px); background-size: 3px 3px; height: 72%; }
+  .mark.age2 { background-image: radial-gradient(var(--ink) .5px, transparent .6px); background-size: 3px 3px; height: 50%; }
+  .mark.age3 { background: var(--paper); height: 32%; }
+  .scale-ticks { position: relative; height: 16px; border-top: 1px solid var(--ink); }
+  .scale-ticks i { position: absolute; top: 0; width: 1px; height: 4px; background: var(--ink); font-style: normal; }
+  .scale-ticks i::after {
+    content: attr(data-ms); position: absolute; top: 5px; left: 0; transform: translateX(-50%);
+    font-family: var(--display); font-size: var(--t-micro); white-space: nowrap;
+  }
+  .verdict { margin: .35rem 0 .6rem; font-size: var(--t-sm); min-height: 1.3em; max-width: 74ch; }
+  .verdict b { font-family: var(--display); font-size: var(--t-ui); }
+  .drill { border-top: 1px dashed var(--ink); padding-top: .55rem; }
+  .scale-empty {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end;
+    padding-right: .5rem; font-family: var(--display); font-size: var(--t-label);
+  }
+  .scale-track.has-reps .scale-empty { display: none; }
+  .practice-words { display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
   .test-row { display: inline-flex; align-items: center; gap: .4rem; }
-  .test-word { font-family: ui-monospace, SFMono-Regular, monospace; color: var(--muted); }
-  .test-input { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: .2rem .4rem; width: 6rem; background: var(--bg); color: var(--ink); }
-  .test-status { font-size: .78rem; }
-  .test-status.ok { color: var(--ok); }
-  .test-status.bad { color: var(--bad); }
-  .hold-bar-wrap { margin-bottom: .6rem; }
-  .hold-toggle { display: flex; align-items: center; gap: .35rem; font-size: .78rem; color: var(--muted); margin-bottom: .35rem; cursor: pointer; }
-  .hold-bar { position: relative; height: 16px; border-radius: 8px; background: var(--cap); border: 1px solid var(--line); overflow: hidden; }
-  .hold-zone { position: absolute; top: 0; bottom: 0; left: 50%; right: 0; background: color-mix(in srgb, var(--ok) 25%, transparent); border-left: 2px dashed color-mix(in srgb, var(--ok) 60%, var(--line)); }
-  .hold-bar.zone-hidden .hold-zone { visibility: hidden; }
-  .hold-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0%; background: var(--accent); }
-  .hold-fill.in-zone { background: var(--ok); }
-  .hold-result { display: block; margin-top: .35rem; font-size: .8rem; font-weight: 600; min-height: 1.1em; }
-  .hold-result.ok { color: var(--ok); }
-  .hold-result.bad { color: var(--bad); }
+  .test-word { font-family: var(--display); font-size: var(--t-label); }
+  .test-input {
+    font: inherit; font-size: var(--t-sm); border: var(--rule) solid var(--ink); border-radius: 0;
+    padding: .15rem .35rem; width: 6.5rem; background: var(--paper); color: var(--ink);
+  }
+  .test-input:focus-visible { outline: none; border-style: dashed; }
+  .test-status { font-size: var(--t-xs); min-height: 1.2em; }
+
+  .howto { margin: 0 0 1rem; padding-left: 1.3rem; max-width: 74ch; }
+  .howto li { margin-bottom: .5rem; font-size: var(--t-sm); }
+  .howto b { font-family: var(--display); font-size: var(--t-ui); }
+  details.card > summary {
+    font-family: var(--display); font-size: var(--t-title); cursor: pointer;
+    margin: -.85rem -.9rem .7rem; padding: .85rem .9rem; list-style: none;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "▶ "; }
+  details.card[open] > summary::before { content: "▼ "; }
+  details.card > summary:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+
+  .maptable { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+  .maptable caption { text-align: left; font-family: var(--display); font-size: var(--t-label); padding: .4rem 0 .35rem; }
+  .maptable th, .maptable td { border-bottom: 1px solid var(--ink); padding: .25rem .6rem .25rem 0; text-align: left; }
+  .maptable th { font-family: var(--display); font-size: var(--t-label); font-weight: 400; }
+
+  .colophon { margin: 2.2rem 0 0; font-size: var(--t-xs); max-width: 70ch; }
 </style>
-<div class="wrap">
+<a class="skip" href="#main">Skip to the board</a>
+<nav class="menubar" aria-label="Sections">
+  <span class="menubar-mark"><span class="stackmark" aria-hidden="true"></span>Karabiner</span>
+  <span class="menu">
+    <a href="#main">Board</a>
+    <a href="#practice">Practice</a>
+    <a href="#conflicts">Conflicts</a>
+    <a href="#help">Help</a>
+  </span>
+  <button type="button" class="invert" id="invert" aria-pressed="false">Invert</button>
+</nav>
+<main id="main" tabindex="-1">
   <h1>Karabiner Layers</h1>
-  <p class="sub">Generated from <code>config.ts</code>.</p>
-  <p><strong>Hold chord</strong> (Navigation):</p>
-  <ol class="howto">
-    <li>Press and <strong>hold</strong> Spacebar, then within ${profileThreshold}ms press and <strong>hold</strong> <kbd>G</kbd>. Active only while both are held.</li>
-    <li>Still holding both, tap a mapped key, e.g. <kbd>H</kbd> for left arrow.</li>
-    <li>Release either key to close the layer.</li>
-  </ol>
-  <p><strong>Sticky chord</strong> (Numpad, Number &amp; Symbols):</p>
-  <ol class="howto">
-    <li>Press and <strong>hold</strong> Spacebar, then within ${profileThreshold}ms press <kbd>N</kbd> (or <kbd>V</kbd>). Release both - the layer stays active.</li>
-    <li>Tap mapped keys freely, e.g. <kbd>U</kbd> for 7.</li>
-    <li>Press Escape or Caps Lock to close the layer.</li>
-  </ol>
-  <p><strong>Mod-tap</strong> (Media):</p>
-  <ol class="howto">
-    <li>Press and <strong>hold</strong> <kbd>'</kbd> alone. No Spacebar needed. Tapping it quickly still just types an apostrophe.</li>
-    <li>Once held past the hold threshold, the layer is active for as long as <kbd>'</kbd> stays down.</li>
-    <li>Still holding <kbd>'</kbd>, tap a mapped key, e.g. <kbd>J</kbd> to mute.</li>
-    <li>Release <kbd>'</kbd> to close the layer.</li>
-  </ol>
-  ${renderConflicts(conflicts)}
-  <div class="tabs" id="tabs">${tabs}</div>
-  <div class="board">${renderKeyboard()}</div>
-  <p class="hint">Click a tab to pin a layer, or hold the real chord/key to preview it live: <kbd>␣</kbd> then the trigger key for a chord layer, or just the trigger key alone for a mod-tap layer. Home row mods stay badged in the top-right of each key on every layer.</p>
+
+  <div class="cardrow" id="cards" role="tablist" aria-label="Layers">${cards}</div>
+
+  <div class="strip" id="strip" aria-hidden="true">
+    <span class="st-name"></span>
+    <span class="st-state"></span>
+    <span class="st-keys"></span>
+    <span class="st-exit"></span>
+  </div>
+  <div class="boardwrap">${renderKeyboard()}</div>
+  <div class="probe" id="probe">
+    <span class="probe-hint">Point at a key to see what every layer does with it.</span>
+  </div>
+  <p class="legend-row">
+    <span><i class="swatch" aria-hidden="true"></i> free</span>
+    <span><i class="swatch mapped" aria-hidden="true"></i> mapped</span>
+    <span><i class="swatch trig" aria-hidden="true"></i> trigger</span>
+    <span><i class="swatch held" aria-hidden="true"></i> down now</span>
+    <span><i class="swatch exit" aria-hidden="true"></i> closes a sticky layer</span>
+    <span>⌘⌥⌃⇧ top right = home row mod</span>
+  </p>
+
   ${renderPractice(layers)}
-</div>
+
+  ${renderConflicts(conflicts)}
+
+  <details class="card" id="help" open>
+    <summary>Help — how the layers fire</summary>
+    ${howto}
+    <table class="maptable" id="maptable">
+      <caption>Every mapping on the selected layer</caption>
+      <thead><tr><th scope="col">Key</th><th scope="col">Sends</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </details>
+
+  <p class="colophon">Read out of the compiled rules by npm run docs, so it cannot drift from config.ts. Hold a real chord and the board follows it, in the key order Karabiner enforces. Display type is Silkscreen, SIL Open Font License.</p>
+</main>
 <script>
 const DATA = ${JSON.stringify(data)};
-const keyboard = document.getElementById("keyboard");
-const tabs = [...document.querySelectorAll(".tab")];
-const cells = new Map([...keyboard.querySelectorAll(".key")].map((el) => [el.dataset.code, el]));
+const root = document.documentElement;
+const board = document.getElementById("board");
+const cards = [...document.querySelectorAll(".lcard")];
+const cells = new Map([...board.querySelectorAll(".key")].map((el) => [el.dataset.code, el]));
 const byId = new Map(DATA.layers.map((l) => [l.id, l]));
+const strip = document.getElementById("strip");
+const probe = document.getElementById("probe");
+const mapBody = document.querySelector("#maptable tbody");
+const MOD_GLYPH = {
+  left_command: "⌘", right_command: "⌘", left_control: "⌃", right_control: "⌃",
+  left_option: "⌥", right_option: "⌥", left_shift: "⇧", right_shift: "⇧",
+};
+const CLAIMED = new Set(DATA.layers.flatMap((l) => [...l.triggerKeys, ...l.mappings.map((m) => m.from)]));
+const PROBE_HINT = '<span class="probe-hint">Point at a key to see what every layer does with it.</span>';
 let pinned = "base";
 let preview = null;
 // A sticky chord (leaderMode) stays active after both keys release in real
 // use, so the preview shouldn't auto-clear on keyup like a plain hold does -
-// only Escape/Caps Lock (or picking a tab) should close it.
+// only Escape/Caps Lock (or picking a card) should close it.
 let stickyLatched = null;
+let probedCode = null;
 
-function paint(layerId) {
+function glyphFor(code) {
+  if (code === "spacebar") return "Space";
+  if (code === "quote") return "'";
+  return code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " ");
+}
+
+function sends(layer, code) {
+  const hit = layer.mappings.find((m) => m.from === code);
+  return hit ? hit.to : null;
+}
+
+function paint(layerId, live) {
   const layer = byId.get(layerId);
   const outputs = new Map((layer?.mappings ?? []).map((m) => [m.from, m.to]));
   const triggers = new Set(layer?.triggerKeys ?? []);
+  const exits = new Set(layer?.exitKeys ?? []);
   for (const [code, el] of cells) {
     const out = outputs.get(code) ?? "";
     const slot = el.querySelector(".out");
     slot.textContent = out;
     slot.dataset.len = out.length <= 2 ? "short" : out.length <= 5 ? "medium" : "long";
-    el.querySelector(".mod").textContent = DATA.homeRowMods[code]
-      ? { left_command: "⌘", right_command: "⌘", left_control: "⌃", right_control: "⌃",
-          left_option: "⌥", right_option: "⌥", left_shift: "⇧", right_shift: "⇧" }[DATA.homeRowMods[code]]
-      : "";
-    el.classList.toggle("trigger", triggers.has(code));
+    const mod = DATA.homeRowMods[code];
+    el.querySelector(".mod").textContent = mod ? MOD_GLYPH[mod] : "";
+    const isTrigger = triggers.has(code);
+    const isExit = exits.has(code);
+    el.classList.toggle("trigger", isTrigger);
+    el.classList.toggle("exit", isExit);
     el.classList.toggle("mapped", Boolean(out));
-    el.classList.toggle("unmapped", Boolean(layer) && !out && !triggers.has(code));
+    el.classList.toggle("unmapped", Boolean(layer) && !out && !isTrigger && !isExit);
+    // On base, shade what any layer claims so the blank caps read as the keys
+    // still going spare.
+    el.classList.toggle("claimed", !layer && CLAIMED.has(code));
+    const parts = [glyphFor(code)];
+    if (isTrigger) parts.push("opens " + layer.description);
+    else if (isExit) parts.push("closes this layer");
+    else if (out) parts.push("sends " + out);
+    else if (layer) parts.push("unmapped here");
+    else if (!CLAIMED.has(code)) parts.push("claimed by no layer");
+    if (mod) parts.push("held, it is " + MOD_GLYPH[mod]);
+    el.setAttribute("aria-label", parts.join(", "));
   }
-  keyboard.classList.toggle("base", !layer);
-  for (const tab of tabs) tab.classList.toggle("active", tab.dataset.layer === layerId);
+  board.classList.toggle("base", !layer);
+  for (const card of cards) {
+    const on = card.dataset.layer === layerId;
+    card.setAttribute("aria-selected", on ? "true" : "false");
+    card.tabIndex = on ? 0 : -1;
+  }
+  paintStrip(layer, live);
+  paintTable(layer);
+  if (probedCode) paintProbe(probedCode);
 }
 
-for (const tab of tabs) {
-  tab.addEventListener("click", () => {
-    pinned = tab.dataset.layer;
+function paintStrip(layer, live) {
+  if (!layer || !live) {
+    strip.classList.remove("on");
+    strip.setAttribute("aria-hidden", "true");
+    return;
+  }
+  const latched = live === "latched";
+  strip.classList.add("on");
+  strip.setAttribute("aria-hidden", "false");
+  strip.querySelector(".st-name").textContent = layer.description;
+  strip.querySelector(".st-state").textContent = latched ? "latched" : "holding";
+  strip.querySelector(".st-keys").innerHTML = layer.triggerKeys
+    .map((k) => '<span class="kcap' + (latched ? " up" : "") + '">' + glyphFor(k) + "</span>")
+    .join("");
+  strip.querySelector(".st-exit").textContent = latched
+    ? "keys released, still on — " + layer.exitKeys.map(glyphFor).join(" or ") + " closes it"
+    : "keep them down; release either to close";
+}
+
+function paintTable(layer) {
+  if (!layer) {
+    mapBody.innerHTML = '<tr><td colspan="2">Base — every key sends its printed legend.</td></tr>';
+    return;
+  }
+  mapBody.innerHTML = layer.mappings
+    .map((m) => "<tr><td>" + glyphFor(m.from) + "</td><td>" + m.to + "</td></tr>")
+    .join("");
+}
+
+function paintProbe(code) {
+  probedCode = code;
+  for (const [c, el] of cells) el.classList.toggle("probed", c === code);
+  const claims = [];
+  let free = 0;
+  for (const l of DATA.layers) {
+    if (l.triggerKeys.includes(code)) claims.push({ name: l.description, out: "opens it" });
+    else {
+      const to = sends(l, code);
+      if (to) claims.push({ name: l.description, out: to });
+      else free += 1;
+    }
+  }
+  const mod = DATA.homeRowMods[code];
+  const parts = ['<span class="probe-key">' + glyphFor(code) + "</span>"];
+  if (mod) parts.push("<span>held: " + MOD_GLYPH[mod] + "</span>");
+  parts.push(
+    '<ul class="probe-list">' +
+      (claims.length
+        ? claims.map((c) => '<li><span class="pl">' + c.name + "</span><b>" + c.out + "</b></li>").join("")
+        : "<li>No layer claims this key.</li>") +
+      "</ul>",
+  );
+  if (free) parts.push('<span class="probe-free">free on ' + free + " layer" + (free === 1 ? "" : "s") + "</span>");
+  probe.innerHTML = parts.join("");
+}
+
+for (const card of cards) {
+  card.addEventListener("click", () => {
+    pinned = card.dataset.layer;
     preview = null;
     stickyLatched = null;
-    paint(pinned);
+    paint(pinned, null);
   });
 }
+// Arrow keys move between layer cards, the way a tablist should.
+document.getElementById("cards").addEventListener("keydown", (event) => {
+  const i = cards.indexOf(document.activeElement);
+  if (i === -1) return;
+  const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+  if (!step) return;
+  event.preventDefault();
+  const next = cards[(i + step + cards.length) % cards.length];
+  next.focus();
+  next.click();
+});
+
+for (const [code, el] of cells) {
+  el.addEventListener("mouseenter", () => paintProbe(code));
+}
+board.addEventListener("mouseleave", () => {
+  probedCode = null;
+  for (const el of cells.values()) el.classList.remove("probed");
+  probe.innerHTML = PROBE_HINT;
+});
+
+const invertBtn = document.getElementById("invert");
+invertBtn.addEventListener("click", () => {
+  const dark = getComputedStyle(root).getPropertyValue("--paper").trim() === "#000";
+  root.dataset.invert = dark ? "off" : "on";
+  invertBtn.setAttribute("aria-pressed", String(!dark));
+});
 
 const held = new Set();
+// Raw physical keydown timestamps, so practice can report real durations
+// instead of only whether a layer matched.
+const downAt = new Map();
 
 function keyOf(event) {
   return DATA.browserCodes[event.code]
@@ -373,163 +716,222 @@ function chordLayer() {
   return null;
 }
 
-// Raw physical keydown timestamps, so the practice readouts can show real
-// gap/hold durations instead of just whether a layer matched.
-const downAt = new Map();
-
-// Every chord gap ever computed, with a timestamp, so the typing test can
-// tell "space was just pressed before this word" from "space was pressed a
-// while ago for something else."
-const chordGapCache = new Map();
-const CHORD_GAP_MAX_AGE_MS = 1500;
-
-function practiceReadout(layerId) {
-  return document.querySelector('.practice-readout[data-layer="' + layerId + '"]');
+// Typing into the drills must never be read as a gesture; that double reading
+// is what made the old trainer contradict itself.
+function inField(event) {
+  const el = event.target;
+  return el instanceof HTMLElement && Boolean(el.closest("input, textarea, summary, button, a"));
 }
 
-function holdBarFor(layerId) {
-  return document.querySelector('.hold-bar[data-layer="' + layerId + '"]');
+/* ---- Practice: a rep is the whole gesture ---- */
+
+const MAX_MARKS = 4;
+const reps = new Map();
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
 }
 
-function updateChordPractice(layer) {
-  const [first, ...rest] = layer.triggerKeys;
-  const t0 = downAt.get(first);
-  const t1 = downAt.get(rest[0]);
-  if (t0 === undefined || t1 === undefined || t1 < t0) return;
-  const gap = Math.round(t1 - t0);
-  chordGapCache.set(layer.id, { gap, at: performance.now() });
-  const el = practiceReadout(layer.id);
-  if (el) {
-    el.textContent = "last gap: " + gap + "ms";
-    el.className = "practice-readout " + (gap <= layer.threshold ? "ok" : "bad");
-  }
+function cue(rep) {
+  const target = rep.layer.mappings[rep.cueIndex % rep.layer.mappings.length];
+  rep.cueTarget = target;
+  const entry = rep.layer.kind === "chord"
+    ? rep.layer.triggerKeys.map(glyphFor).join(" then ")
+    : "hold " + glyphFor(rep.layer.triggerKeys[0]);
+  rep.cueText.textContent = target
+    ? entry + " → " + glyphFor(target.from) + " for " + target.to
+    : entry;
 }
 
-function updateModTapPractice(layer) {
-  const t0 = downAt.get(layer.triggerKeys[0]);
-  if (t0 === undefined) return;
-  const heldMs = Math.round(performance.now() - t0);
-  const ok = heldMs >= layer.threshold;
-  const el = practiceReadout(layer.id);
-  if (el) {
-    el.textContent = "held: " + heldMs + "ms";
-    el.className = "practice-readout " + (ok ? "ok" : "bad");
-  }
-  const bar = holdBarFor(layer.id);
-  if (bar) {
-    const pct = Math.min(100, (heldMs / (layer.threshold * 2)) * 100);
-    const fill = bar.querySelector(".hold-fill");
-    fill.style.width = pct + "%";
-    fill.className = "hold-fill " + (ok ? "in-zone" : "");
-  }
+function record(rep, entry) {
+  rep.history.unshift(entry);
+  rep.cueIndex += 1;
+  cue(rep);
+  rep.marks.parentElement.classList.add("has-reps");
+  rep.marks.innerHTML = rep.history
+    .slice(0, MAX_MARKS)
+    .map((h, i) => {
+      // Clamped off the ends so a mark at 0ms or beyond the scale still
+      // renders as a whole bar instead of half a bar hanging off the edge.
+      const pct = Math.max(1, Math.min(99, (h.value / rep.span) * 100));
+      return '<span class="mark age' + i + '" style="left:' + pct + '%"></span>';
+    })
+    .join("");
+  const values = rep.history.map((h) => h.value);
+  const landed = rep.history.filter((h) => h.ok).length;
+  const med = median(values);
+  const off = med - rep.threshold;
+  const side = rep.layer.kind === "chord"
+    ? (off <= 0 ? Math.abs(off) + "ms of room" : off + "ms too slow")
+    : (off >= 0 ? off + "ms past the line" : Math.abs(off) + "ms short");
+  rep.verdict.innerHTML =
+    "<b>" + landed + "/" + rep.history.length + " landed</b> · median " + med + "ms · " + side +
+    "." + (rep.history[0].note ? " " + rep.history[0].note : "");
 }
 
-function resetHoldBar(layer) {
-  const bar = holdBarFor(layer.id);
-  if (!bar) return;
-  const wrap = bar.closest(".hold-bar-wrap");
-  const checkbox = wrap.querySelector(".hold-toggle-input");
-  bar.classList.toggle("zone-hidden", !checkbox.checked);
-  const fill = bar.querySelector(".hold-fill");
-  fill.style.width = "0%";
-  fill.className = "hold-fill";
-  const result = wrap.querySelector(".hold-result");
-  result.textContent = "";
-  result.className = "hold-result";
+for (const el of document.querySelectorAll(".rep")) {
+  const layer = byId.get(el.dataset.layer);
+  if (!layer) continue;
+  const threshold = Number(el.dataset.threshold);
+  // Chord entry races a tight window; a hold is judged against a much longer
+  // one. Same instrument, two ranges.
+  const span = layer.kind === "chord" ? Math.max(threshold * 3, 120) : threshold * 2;
+  const rep = {
+    layer, threshold, span,
+    history: [],
+    cueIndex: 0,
+    open: null,
+    marks: el.querySelector(".marks"),
+    verdict: el.querySelector(".verdict"),
+    cueText: el.querySelector(".cue-text"),
+  };
+  reps.set(layer.id, rep);
+  const line = el.querySelector(".scale-line");
+  line.style.left = ((threshold / span) * 100) + "%";
+  line.dataset.label = threshold + "ms";
+  const steps = 4;
+  el.querySelector(".scale-ticks").innerHTML = Array.from({ length: steps + 1 }, (_, i) =>
+    '<i style="left:' + ((i / steps) * 100) + '%" data-ms="' + Math.round((span / steps) * i) + '"></i>',
+  ).join("");
+  cue(rep);
 }
 
-function finalizeHoldBar(layer) {
-  const bar = holdBarFor(layer.id);
-  if (!bar) return;
-  const t0 = downAt.get(layer.triggerKeys[0]);
-  if (t0 === undefined) return;
-  const heldMs = Math.round(performance.now() - t0);
-  const ok = heldMs >= layer.threshold;
-  bar.classList.remove("zone-hidden");
-  const result = bar.closest(".hold-bar-wrap").querySelector(".hold-result");
-  result.textContent = ok
-    ? "released after " + heldMs + "ms - inside the zone"
-    : "released after " + heldMs + "ms - too early (need " + layer.threshold + "ms+)";
-  result.className = "hold-result " + (ok ? "ok" : "bad");
-}
-
-for (const wrap of document.querySelectorAll(".hold-bar-wrap")) {
-  const checkbox = wrap.querySelector(".hold-toggle-input");
-  const bar = wrap.querySelector(".hold-bar");
-  checkbox.addEventListener("change", () => {
-    bar.classList.toggle("zone-hidden", !checkbox.checked);
-  });
-}
-
-// Chord gaps are decided at the moment the second key lands, but a mod-tap
-// hold has to be shown live while the key is still down, hence the rAF loop.
-function tickPractice() {
-  for (const layer of DATA.layers) {
-    if (layer.kind === "modTap" && held.has(layer.triggerKeys[0])) {
-      updateModTapPractice(layer);
-    }
-  }
-  requestAnimationFrame(tickPractice);
-}
-requestAnimationFrame(tickPractice);
+/* ---- Key handling ---- */
 
 addEventListener("keydown", (event) => {
   const key = keyOf(event);
-  if (!key) return;
-  if (key === "spacebar") event.preventDefault();
+  if (!key || inField(event)) return;
+  // Space is only swallowed while a chord is genuinely forming, so the page
+  // keeps scrolling like a page the rest of the time.
+  if (key === "spacebar" && !event.repeat) event.preventDefault();
   const alreadyHeld = held.has(key);
   held.add(key);
   if (!downAt.has(key)) downAt.set(key, event.timeStamp);
-  cells.get(key)?.classList.add("live");
+  cells.get(key)?.classList.add("down");
 
-  if (stickyLatched && (key === "escape" || key === "caps_lock")) {
+  if (stickyLatched && byId.get(stickyLatched)?.exitKeys.includes(key)) {
     stickyLatched = null;
     preview = null;
-    paint(pinned);
+    paint(pinned, null);
+    return;
   }
 
   const next = chordLayer();
   if (next && next !== preview) {
     preview = next;
-    paint(preview);
-    stickyLatched = byId.get(next)?.sticky ? next : null;
+    const layer = byId.get(next);
+    if (layer?.sticky) stickyLatched = next;
+    paint(preview, "holding");
   }
-  for (const layer of DATA.layers) {
-    if (layer.kind === "chord") updateChordPractice(layer);
-    if (layer.kind === "modTap" && layer.triggerKeys[0] === key && !alreadyHeld) resetHoldBar(layer);
+
+  for (const rep of reps.values()) {
+    const [first, second] = rep.layer.triggerKeys;
+    const isCued = rep.cueTarget?.from === key;
+    if (rep.layer.kind === "chord") {
+      if (key === second) {
+        const t0 = downAt.get(first);
+        const t1 = downAt.get(second);
+        if (t0 === undefined || t1 === undefined || t1 < t0) continue;
+        // The chord only opens the layer. The rep stays open until the cued
+        // key lands, because the gesture is entry plus action.
+        rep.open = { gap: Math.round(t1 - t0) };
+      } else if (rep.open && isCued) {
+        const gap = rep.open.gap;
+        const ok = gap <= rep.threshold;
+        record(rep, {
+          value: gap,
+          ok,
+          note: ok ? "" : "Too slow — the chord never opened, so those keys would have typed themselves.",
+        });
+        rep.open = null;
+      }
+    } else if (key === first && !alreadyHeld) {
+      rep.open = { start: event.timeStamp, rollIn: null };
+    } else if (rep.open && held.has(first) && rep.open.rollIn === null && isCued) {
+      rep.open.rollIn = Math.round(event.timeStamp - rep.open.start);
+    }
   }
 });
 
 addEventListener("keyup", (event) => {
   const key = keyOf(event);
-  if (!key) return;
-  for (const layer of DATA.layers) {
-    if (layer.kind === "modTap" && layer.triggerKeys[0] === key) finalizeHoldBar(layer);
+  if (!key || inField(event)) return;
+
+  for (const rep of reps.values()) {
+    if (rep.layer.kind !== "modTap" || rep.layer.triggerKeys[0] !== key || !rep.open) continue;
+    const heldMs = Math.round(event.timeStamp - rep.open.start);
+    const opened = heldMs >= rep.threshold;
+    const rolled = rep.open.rollIn;
+    let note = "";
+    if (rolled !== null && rolled < rep.threshold) {
+      note = "You hit the action key at " + rolled + "ms, before the layer opened. That types the raw characters.";
+    } else if (!opened) {
+      note = "Released before the layer opened, so this was a tap and types the character.";
+    }
+    record(rep, { value: heldMs, ok: opened && (rolled === null || rolled >= rep.threshold), note });
+    rep.open = null;
   }
+
+  for (const rep of reps.values()) {
+    if (rep.layer.kind === "chord" && rep.open && rep.layer.triggerKeys.includes(key)) {
+      rep.open = null;
+    }
+  }
+
   held.delete(key);
   downAt.delete(key);
-  cells.get(key)?.classList.remove("live");
-  if (preview && preview !== stickyLatched && !chordLayer()) {
-    preview = null;
-    paint(pinned);
+  cells.get(key)?.classList.remove("down");
+  if (preview && !chordLayer()) {
+    if (stickyLatched) {
+      preview = stickyLatched;
+      paint(stickyLatched, "latched");
+    } else {
+      preview = null;
+      paint(pinned, null);
+    }
   }
 });
 
 addEventListener("blur", () => {
   held.clear();
   downAt.clear();
-  for (const el of cells.values()) el.classList.remove("live");
+  for (const el of cells.values()) el.classList.remove("down");
+  for (const rep of reps.values()) rep.open = null;
   preview = null;
   stickyLatched = null;
-  paint(pinned);
+  paint(pinned, null);
 });
+
+/* ---- Word drills ---- */
+
+// Every chord gap ever computed, with a timestamp, so a drill can tell "space
+// was pressed right before this word" from "space was pressed a while ago."
+const chordGapCache = new Map();
+const CHORD_GAP_MAX_AGE_MS = 1500;
+let lastSpaceAt;
+
+addEventListener("keydown", (event) => {
+  const key = keyOf(event);
+  if (!key) return;
+  if (key === "spacebar") lastSpaceAt = event.timeStamp;
+  for (const layer of DATA.layers) {
+    if (layer.kind !== "chord") continue;
+    const [first, second] = layer.triggerKeys;
+    if (key !== second) continue;
+    const t0 = downAt.get(first) ?? lastSpaceAt;
+    if (t0 === undefined || event.timeStamp < t0) continue;
+    chordGapCache.set(layer.id, { gap: Math.round(event.timeStamp - t0), at: event.timeStamp });
+  }
+}, true);
 
 for (const input of document.querySelectorAll(".test-input")) {
   const word = input.dataset.word;
   const kind = input.dataset.kind;
   const threshold = Number(input.dataset.threshold);
   const layerId = input.dataset.layer;
-  const status = input.nextElementSibling;
+  const status = input.parentElement.querySelector(".test-status");
   let timer = null;
   let capturedGap = null;
 
@@ -537,42 +939,30 @@ for (const input of document.querySelectorAll(".test-input")) {
     const typed = input.value.toLowerCase();
     if (typed.length === 0) {
       status.textContent = "";
-      status.className = "test-status";
       return;
     }
     if (typed !== word) {
-      status.textContent = 'misfire? typed "' + input.value + '", expected "' + word + '"';
-      status.className = "test-status bad";
+      status.textContent = 'the layer fired — got "' + input.value + '", wanted "' + word + '"';
       return;
     }
-    if (kind === "chord") {
-      if (capturedGap === null) {
-        status.textContent = "no chord detected - press Space right before " + word;
-        status.className = "test-status bad";
-      } else if (capturedGap > threshold) {
-        status.textContent = "chord too slow: gap " + capturedGap + "ms (target ≤ " + threshold + "ms)";
-        status.className = "test-status bad";
-      } else {
-        status.textContent = "ok, gap " + capturedGap + "ms";
-        status.className = "test-status ok";
-      }
+    if (kind !== "chord") {
+      status.textContent = "clean, no misfire";
       return;
     }
-    status.textContent = "ok, no misfire";
-    status.className = "test-status ok";
+    if (capturedGap === null) status.textContent = "press ␣ right before " + word;
+    else if (capturedGap > threshold) status.textContent = "clean, but the chord missed by " + (capturedGap - threshold) + "ms";
+    else status.textContent = "clean, chord landed at " + capturedGap + "ms";
   };
 
   input.addEventListener("focus", () => {
     input.value = "";
     capturedGap = null;
     status.textContent = "";
-    status.className = "test-status";
   });
   input.addEventListener("input", () => {
     if (kind === "chord" && input.value.length === 1) {
       const cached = chordGapCache.get(layerId);
-      capturedGap =
-        cached && performance.now() - cached.at < CHORD_GAP_MAX_AGE_MS ? cached.gap : null;
+      capturedGap = cached && performance.now() - cached.at < CHORD_GAP_MAX_AGE_MS ? cached.gap : null;
     }
     clearTimeout(timer);
     if (input.value.length >= word.length) finalize();
@@ -581,7 +971,10 @@ for (const input of document.querySelectorAll(".test-input")) {
   input.addEventListener("blur", finalize);
 }
 
-paint(pinned);
+// Shipped open so a closed details never hides its body behind
+// content-visibility on ::details-content, then closed here.
+document.getElementById("help").open = false;
+paint(pinned, null);
 </script>
 `;
 }

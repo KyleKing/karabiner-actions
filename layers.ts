@@ -13,6 +13,9 @@ export type Layer = {
   description: string;
   kind: "chord" | "modTap";
   sticky: boolean;
+  // Keys that set the layer variable back to 0. Non-empty only for a sticky
+  // (leaderMode) layer, which is what makes it sticky.
+  exitKeys: string[];
   triggerKeys: string[];
   threshold: number;
   keyDownOrder: string;
@@ -33,30 +36,30 @@ const GLYPHS: Record<string, string> = {
   comma: ",",
   delete_forward: "⌦",
   delete_or_backspace: "⌫",
-  display_brightness_decrement: "🔅",
-  display_brightness_increment: "🔆",
+  display_brightness_decrement: "bright −",
+  display_brightness_increment: "bright +",
   down_arrow: "↓",
-  end: "End",
+  end: "↘",
   equal_sign: "=",
-  fastforward: "⏭",
-  home: "Home",
+  fastforward: "next",
+  home: "↖",
   hyphen: "-",
-  launchpad: "Launchpad",
+  launchpad: "Launch",
   left_arrow: "←",
   left_command: "⌘",
   left_control: "⌃",
   left_option: "⌥",
   left_shift: "⇧",
-  mission_control: "Mission Control",
-  mute: "🔇",
+  mission_control: "Mission",
+  mute: "mute",
   open_bracket: "[",
-  page_down: "PgDn",
-  page_up: "PgUp",
+  page_down: "⇟",
+  page_up: "⇞",
   period: ".",
-  play_or_pause: "⏯",
+  play_or_pause: "play",
   quote: "'",
   return_or_enter: "⏎",
-  rewind: "⏮",
+  rewind: "prev",
   right_arrow: "→",
   right_command: "⌘",
   right_control: "⌃",
@@ -66,8 +69,8 @@ const GLYPHS: Record<string, string> = {
   slash: "/",
   spacebar: "␣",
   up_arrow: "↑",
-  volume_decrement: "🔉",
-  volume_increment: "🔊",
+  volume_decrement: "vol −",
+  volume_increment: "vol +",
 };
 
 // Shifted output reads better as the symbol it produces than as "⇧4".
@@ -159,15 +162,13 @@ export function extractLayers(source?: Json[]): Layer[] {
     const id = trigger.to[0].set_variable.name;
     const kind: "chord" | "modTap" = trigger.from.simultaneous ? "chord" : "modTap";
     const mappings: LayerMapping[] = [];
-    let sticky = false;
+    const exitKeys: string[] = [];
     for (const m of rule.manipulators as Json[]) {
-      if (
-        (m.from?.key_code === "escape" || m.from?.key_code === "caps_lock") &&
-        m.to?.some(
-          (e: Json) => e.set_variable?.name === id && e.set_variable?.value === 0,
-        )
-      ) {
-        sticky = true;
+      const closesLayer = m.to?.some(
+        (e: Json) => e.set_variable?.name === id && e.set_variable?.value === 0,
+      );
+      if (closesLayer && m.from?.key_code && !m.from.simultaneous) {
+        exitKeys.push(m.from.key_code);
       }
       if (layerVariable(m) !== id) continue;
       if (!m.from?.key_code) continue;
@@ -180,7 +181,8 @@ export function extractLayers(source?: Json[]): Layer[] {
       id,
       description: rule.description,
       kind,
-      sticky,
+      sticky: exitKeys.length > 0,
+      exitKeys,
       triggerKeys:
         kind === "chord"
           ? trigger.from.simultaneous.map((k: Json) => k.key_code)

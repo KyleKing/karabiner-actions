@@ -77,6 +77,27 @@ Two constraints keep the chord layers from interfering with typing. Triggers avo
 - **Caps Lock → Escape** (tap) | **Both Shifts → Caps Lock** (press together: `F` + `J`)
 - **CAPS Lock + F/J**: Temporary lowercase (Shift inverts CAPS)
 
+## Karabiner-Elements 17.0.0 workaround
+
+The home row mods depend on a workaround for
+[Karabiner-Elements#4633](https://github.com/pqrs-org/Karabiner-Elements/issues/4633)
+(see also [#4641](https://github.com/pqrs-org/Karabiner-Elements/issues/4641)),
+where fast rolls between tap-hold keys type letters twice. In the 17.0.0 source,
+a second key cancels an earlier key's `to_if_alone` only if it produces output on
+key down. `ROLLOVER_FIX` in `config.ts` gives each home row mod that output by
+setting a `rollover_fix` variable that nothing reads. The `'` media mod-tap
+already sets a variable on key down, so it doesn't need `ROLLOVER_FIX`.
+
+Remove the workaround once a Karabiner-Elements release fixes #4633:
+
+1. Upgrade Karabiner-Elements
+2. Delete `ROLLOVER_FIX`, its `.to(ROLLOVER_FIX)` calls, and this section
+3. Run `npm run build`
+4. In a text editor, press `s`, press `l`, release `s`, then release `l`, with
+   each key held for under 200ms. Repeat 10 times, then try `lk`, `as`, and
+   `jk`. Each attempt should type both letters once. If any letter doubles,
+   restore the workaround
+
 ## Documentation
 
 `npm run docs` writes [docs/keyboard.html](./docs/keyboard.html), a keyboard diagram built by reading the compiled Karabiner rules rather than a hand-maintained copy of them, so it cannot drift from the config. Open it directly in a browser.

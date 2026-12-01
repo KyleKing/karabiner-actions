@@ -17,7 +17,6 @@
   "excludes": [
     "**/*-lock.yaml",
     "**/node_modules",
-    ".impeccable",
     "docs/keyboard.html"
   ],
   "plugins": [

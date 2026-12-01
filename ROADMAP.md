@@ -3,8 +3,8 @@
 ## Home row mod katas (proposal)
 
 Turn the manual checks for home row mods into repeatable drills in the Practice
-panel of `docs/keyboard.html`. The page must still work from `file://` (see
-[PRODUCT.md](./PRODUCT.md)).
+panel of `docs/keyboard.html`. The [keyboard page constraints](./CONTRIBUTING.md#keyboard-page)
+apply.
 
 Build in this order:
 

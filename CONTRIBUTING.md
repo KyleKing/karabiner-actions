@@ -19,6 +19,12 @@ may not match [hk.pkl](./hk.pkl).
 `pnpm build` writes to the live Karabiner-Elements config, so run it only to
 apply the config on your own machine.
 
+## Keyboard page
+
+- `pnpm run docs` generates [docs/keyboard.html](./docs/keyboard.html), so never edit it by hand
+- It must work from `file://` as one self-contained file with zero external requests, and keep working over HTTP
+- The page can't observe a successful chord, because Karabiner consumes the keys. Don't build practice scoring that depends on seeing one
+
 ## Practices from app-template
 
 The tooling comes from [app-template](https://github.com/kyleking/app-template),

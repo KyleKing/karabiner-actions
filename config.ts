@@ -21,8 +21,6 @@ const R_CTRL = "k";
 const R_ALT = "l";
 const R_GUI = ";";
 
-const KEY_DOWN_ORDER = "insensitive"; // strict is recommended if issues
-
 // Layer triggers. Both duoLayer chords and the MEDIA_LAYER mod-tap are matched
 // before the Home Row Mods rule, so a trigger sharing a mod key (a s d f j k l
 // ;) shadows that modifier whenever the layer lands first. Pick letters that
@@ -83,22 +81,30 @@ const ROLLOVER_FIX = toSetVar("rollover_fix", 1);
 type ModKey = keyof typeof HOME_ROW_MODS;
 type Hand = readonly [shift: ModKey, ctrl: ModKey, alt: ModKey, gui: ModKey];
 
-function holdChord(keys: [ModKey, ...ModKey[]], held: [ModKey, ...ModKey[]] = keys) {
-  const [first, ...rest] = held;
-  return mapSimultaneous(keys)
+// Strict order, so a tapped chord types its letters in the order pressed
+function chord(keys: ModKey[]) {
+  const [first, ...rest] = keys as [ModKey, ...ModKey[]];
+  return keys
+    .reduce<ReturnType<typeof mapSimultaneous>>(
+      (manipulator, key) => manipulator.toIfAlone(key),
+      mapSimultaneous(keys, { key_down_order: "strict" }),
+    )
     .toIfHeldDown(
       HOME_ROW_MODS[first],
       rest.map((key) => HOME_ROW_MODS[key]),
+      { halt: true },
     )
     .to(ROLLOVER_FIX);
 }
 
-function modPair(order: [ModKey, ModKey], held: [ModKey, ModKey]) {
-  return mapSimultaneous(order, { key_down_order: KEY_DOWN_ORDER })
-    .toIfAlone(order[0])
-    .toIfAlone(order[1])
-    .toIfHeldDown(HOME_ROW_MODS[held[0]], HOME_ROW_MODS[held[1]])
-    .to(ROLLOVER_FIX);
+function orderings(keys: readonly ModKey[], size: number): ModKey[][] {
+  if (size === 0) return [[]];
+  return keys.flatMap((key): ModKey[][] =>
+    orderings(
+      keys.filter((other) => other !== key),
+      size - 1,
+    ).map((rest) => [key, ...rest]),
+  );
 }
 
 function modTap(key: ModKey) {
@@ -109,23 +115,10 @@ function modTap(key: ModKey) {
     .to(ROLLOVER_FIX);
 }
 
-function modPairs(hand: Hand) {
-  return hand.flatMap((a, i) =>
-    hand
-      .slice(i + 1)
-      .flatMap((b) => [modPair([a, b], [a, b]), modPair([b, a], [a, b])]),
-  );
-}
-
-// Chords come before single keys because the first match wins
+// Larger chords come first, and single keys last, because the first match wins
 function homeRowMods(hand: Hand) {
-  const [shift, ctrl, alt, gui] = hand;
   return [
-    holdChord([...hand]),
-    holdChord([shift, ctrl, alt]),
-    holdChord([shift, alt, gui]),
-    holdChord([ctrl, alt, gui]),
-    ...modPairs(hand),
+    ...[4, 3, 2].flatMap((size) => orderings(hand, size).map(chord)),
     ...hand.map((key) => modTap(key)),
   ];
 }

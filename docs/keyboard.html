@@ -184,9 +184,6 @@ main {
 .bench-panel {
   flex: 0 0 24rem;
 }
-.bench-panel .card {
-  margin: 0;
-}
 main:focus {
   outline: none;
 }
@@ -255,6 +252,10 @@ h1 {
   padding: 0.1rem 0.32rem;
   line-height: 1.4;
   display: inline-block;
+}
+.rep-head .badge {
+  margin-top: 0;
+  align-self: center;
 }
 .lcard[aria-selected="true"] .badge {
   border-color: var(--paper);
@@ -420,7 +421,7 @@ h1 {
   padding: 0 0.75rem;
   border-left: 1px solid var(--ink);
 }
-.probe-list li:first-child {
+.probe-list li:where(:first-child) {
   border-left: 0;
   padding-left: 0;
 }
@@ -467,6 +468,9 @@ h1 {
   padding: 1.2rem 1.3rem 1.4rem;
   margin: 3rem 0 0;
   background: var(--paper);
+}
+.bench-panel .card {
+  margin: 0;
 }
 .card-title {
   font-family: var(--display);
@@ -534,10 +538,6 @@ h1 {
 }
 .rep-name {
   font-size: var(--t-lg);
-}
-.rep-head .badge {
-  margin-top: 0;
-  align-self: center;
 }
 .rep-target {
   font-size: var(--t-sm);

@@ -1,43 +1,92 @@
-// Escape hatches: HK=0 to disable, `git commit --no-verify` to skip for one commit
-amends "package://github.com/jdx/hk/releases/download/v1.53.0/hk@1.53.0#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v1.53.0/hk@1.53.0#/Builtins.pkl"
+// Install with `hk install --mise` to ensure local tools are available
+// Skip with `HK=0` or `git ... --no-verify`
+//
+// `amends`/`import` must come first and cannot interpolate a pkl `local`, so the
+// hk version is a repeated literal. Patch every copy and the mise pin together.
 
-min_hk_version = "1.53.0"
+amends "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.12.0/hk@2.12.0#/Builtins.pkl"
 
-local basic_checks = new Mapping<String, Step> {
-  ["check-added-large-files"] = Builtins.check_added_large_files
-  ["check-merge-conflict"] = Builtins.check_merge_conflict
-  ["trailing-whitespace"] = Builtins.trailing_whitespace
-}
+min_hk_version = "2.12.0"
 
+// Generated output and lockfiles are not hand-edited, so no step reads them
+exclude = List("**/node_modules/**", "docs/keyboard.html", "mise.lock", "pnpm-lock.yaml")
+
+// Builtins carry a `check_diff`, so a clean file is never rewritten and hk
+// stages exactly the files each step touched (`stage = "<JOB_FILES>"` default).
 local linters = new Mapping<String, Step> {
-  ["biome"] = (Builtins.biome) {
-    check = "pnpm exec biome check --no-errors-on-unmatched {{files}}"
-    fix = "pnpm exec biome check --write --no-errors-on-unmatched {{files}}"
-  }
-  ["tsc"] = (Builtins.tsc) { batch = false; prefix = "pnpm exec" }
+    ["actionlint"] = Builtins.actionlint
+    ["biome"] {
+        glob = List("**/*.ts")
+        check = "pnpm biome check {{files}}"
+        fix = "pnpm biome check --write {{files}}"
+    }
+    ["byte-order-marker"] = Builtins.byte_order_marker
+    ["check-added-large-files"] = Builtins.check_added_large_files
+    ["check-executables-have-shebangs"] = Builtins.check_executables_have_shebangs
+    ["check-merge-conflict"] = Builtins.check_merge_conflict
+    ["check-symlinks"] = Builtins.check_symlinks
+    ["destroyed-symlinks"] = Builtins.destroyed_symlinks
+    ["detect-private-key"] = Builtins.detect_private_key
+    // dprint owns every format it has a plugin for (see dprint.json); Biome's formatter is off
+    ["dprint"] {
+        check = "pnpm exec dprint check --allow-no-files {{files}}"
+        fix = "pnpm exec dprint fmt --allow-no-files {{files}}"
+    }
+    ["forbid-submodules"] = Builtins.forbid_submodules
+    ["mixed-line-ending"] = Builtins.mixed_line_ending
+    ["newlines"] = Builtins.newlines
+    ["trailing-whitespace"] = Builtins.trailing_whitespace
+    ["typos"] = Builtins.typos
+    // The relaxed ruleset is deliberate: it demotes style rules to warnings so
+    // only YAML that fails to parse fails. actionlint validates workflow YAML.
+    ["yamllint"] = (Builtins.yamllint) {
+        check = "yamllint -d relaxed {{files}}"
+        exclude = List(".github/workflows/**")
+    }
 }
 
+// Whole-project commands. batch = false keeps one commit from spawning duplicate runs.
 local slow_checks = new Mapping<String, Step> {
-  ["test"] = new Step {
-    glob = List("*.test.ts")
-    batch = false
-    check = "pnpm test"
-  }
-  ["docs"] = new Step {
-    glob = List("config.ts", "generate-docs.ts", "keyboard-layout.ts", "layers.ts")
-    batch = false
-    check = "pnpm run docs >/dev/null && git diff --exit-code docs/keyboard.html"
-  }
+    ["docs"] {
+        batch = false
+        glob = List("config.ts", "fonts.ts", "generate-docs.ts", "keyboard-layout.ts", "layers.ts")
+        check = "pnpm run docs >/dev/null && git diff --exit-code docs/keyboard.html"
+    }
+    ["test"] {
+        batch = false
+        glob = List("**/*.ts")
+        check = "pnpm test"
+    }
+    ["tsc"] {
+        batch = false
+        glob = List("**/*.ts")
+        check = "pnpm exec tsc --noEmit"
+    }
 }
 
-hooks {
-  ["pre-commit"] {
-    fix = true
-    stash = "git"
-    steps = new { ...basic_checks; ...linters }
-  }
-  ["pre-push"] { steps = new { ...basic_checks; ...linters; ...slow_checks } }
-  ["fix"] { fix = true; steps = new { ...basic_checks; ...linters } }
-  ["check"] { steps = new { ...basic_checks; ...linters; ...slow_checks } }
+hooks = new {
+    ["pre-commit"] {
+        fix = true
+        stash = "patch-file"
+        steps = linters
+    }
+    ["pre-push"] {
+        steps = new {
+            ...slow_checks
+            ...linters
+        }
+    }
+
+    // "fix" and "check" back the `hk fix` and `hk check` commands
+    ["fix"] {
+        fix = true
+        steps = linters
+    }
+    ["check"] {
+        steps = new {
+            ...slow_checks
+            ...linters
+        }
+    }
 }

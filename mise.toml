@@ -1,4 +1,8 @@
 [tools]
-hk = "1.53.0"
+actionlint = "1.7.12"
+hk = "2.12.0"
 node = "26"
+"pipx:yamllint" = "1.38.0"
+pkl = "0.33.1"
 pnpm = "12"
+typos = "1.52.1"

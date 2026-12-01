@@ -35,11 +35,14 @@ alternative activation patterns:
 ## Quick Start
 
 ```sh
-# Install Node and pnpm
+# Install Node, pnpm, and the linters
 mise install
 
 # Install dependencies
 pnpm install
+
+# Install git hooks
+hk install --mise
 
 # Apply changes from config
 pnpm build

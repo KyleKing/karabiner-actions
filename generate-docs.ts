@@ -17,11 +17,8 @@ const toScriptLiteral = (value: unknown) => JSON.stringify(value).replace(/</g, 
 const clientScript = () =>
   stripTypeScriptTypes(readPage("client.ts")).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trimStart()
 
-// Real words picked to maximize the chance of exposing a false trigger:
-// chord layers key off the last letter (a word starting with it, after a
-// space, is the exact risk case layers.ts's own conflict checker flags), and
-// the mod-tap layer keys off a letter immediately followed by one of its
-// mapped action keys (the exact rollover scenario .delay() guards against).
+// Keep each word a likely false trigger: after a space it starts with the chord's last key,
+// or for a mod-tap it rolls from the trigger into a mapped key.
 const CHORD_RISK_WORDS: Record<string, string[]> = {
   g: ["give", "get"],
   n: ["next", "note"],
@@ -37,8 +34,7 @@ function riskWords(layer: Layer): string[] {
     : (MOD_TAP_RISK_WORDS[layer.triggerKeys[0] ?? ""] ?? [])
 }
 
-// "Space" spelled out, not ␣: at body sizes the open-box glyph reads as an
-// underscore, and half the page's instructions hang off it.
+// Do not use ␣ for Space here: at body sizes it reads as an underscore.
 const KEY_NAMES: Record<string, string> = {
   caps_lock: "⇪",
   escape: "Escape",
@@ -47,16 +43,12 @@ const KEY_NAMES: Record<string, string> = {
 }
 const triggerGlyph = (key: string) => KEY_NAMES[key] ?? key.toUpperCase()
 
-// Hold, sticky, and mod-tap are three different gestures. The badge names the
-// kind and the state strip names what the layer is doing right now, so the two
-// never repeat a word.
+// Badge words must not repeat the state strip words ("holding", "latched").
 function layerKind(layer: Layer): "hold" | "sticky" | "mod-tap" {
   if (layer.kind === "modTap") return "mod-tap"
   return layer.sticky ? "sticky" : "hold"
 }
 
-// Read off the rules rather than restated, so renaming the escape hatch in
-// config.ts cannot leave the instructions lying.
 function stickyExits(layers: Layer[]): string {
   const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(triggerGlyph)
   if (keys.length === 0) return "Nothing"

@@ -13,8 +13,7 @@ export type Layer = {
   description: string
   kind: "chord" | "modTap"
   sticky: boolean
-  // Keys that set the layer variable back to 0. Non-empty only for a sticky
-  // (leaderMode) layer, which is what makes it sticky.
+  // Keys that set the layer variable back to 0. Non-empty only for a sticky (leaderMode) layer.
   exitKeys: string[]
   triggerKeys: string[]
   threshold: number
@@ -72,7 +71,6 @@ const GLYPHS: Record<string, string> = {
   volume_increment: "vol +",
 }
 
-// Shifted output reads better as the symbol it produces than as "⇧4".
 const SHIFTED: Record<string, string> = {
   "1": "!",
   "2": "@",

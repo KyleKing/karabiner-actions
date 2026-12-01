@@ -1,5 +1,5 @@
-/* Silkscreen by Jason Kottke, SIL Open Font License 1.1. Embedded so the page
-   still works opened straight off disk. */
+/* Silkscreen by Jason Kottke, SIL Open Font License 1.1.
+   Embedded because the page must work from file:// with no requests. */
 @font-face {
   font-family: "Silkscreen";
   font-style: normal;

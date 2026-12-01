@@ -4,8 +4,7 @@ export type KeyCap = {
   width?: number
 }
 
-// ANSI 60%. `code` must match the key_code karabiner.ts emits, since the
-// rendered layers are keyed off it.
+// ANSI 60%. `code` must match the key_code karabiner.ts emits.
 export const KEYBOARD_LAYOUT: KeyCap[][] = [
   [
     { code: "grave_accent_and_tilde", label: "`" },
@@ -78,8 +77,6 @@ export const KEYBOARD_LAYOUT: KeyCap[][] = [
   ],
 ]
 
-// Browser KeyboardEvent.code values that map onto karabiner key_codes, so the
-// page can follow along when the real chord is pressed.
 export const BROWSER_CODE_TO_KEY: Record<string, string> = {
   Space: "spacebar",
   Semicolon: "semicolon",

@@ -4,10 +4,8 @@
   --rule: 2px;
   --display: "Silkscreen", Geneva, Verdana, sans-serif;
   --body: Geneva, Verdana, "DejaVu Sans", system-ui, sans-serif;
-  /* Silkscreen is chrome only: the menu bar, the page title, card titles.
-     A bitmap face below ~11px is unreadable, and everything small on this
-     page is something you actually have to read, so the body face takes it.
-     Nothing renders under 11px. */
+  /* Silkscreen is for chrome only, because it is unreadable below ~11px.
+     No text renders under --t-cap. */
   --t-display: 1.05rem;
   --t-title: 0.8rem;
   --t-menu: 0.7rem;
@@ -15,10 +13,9 @@
   --t-sm: 0.85rem;
   --t-xs: 0.78rem;
   --t-cap: 0.72rem;
-  /* The mod glyph is a symbol, not text: it has to read on a keycap. */
   --t-mod: 1rem;
 }
-/* Dark is inversion, not a second palette. The machine only ever had one. */
+/* --paper and --ink must stay literal #fff and #000: the Invert button compares the string. */
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #000;
@@ -125,9 +122,7 @@ body {
   outline: none;
 }
 
-/* The board is 760px at its narrowest and the practice panel needs 380px, so
-   the page has a floor and scrolls sideways under it rather than reflowing.
-   There is no phone case: these gestures need a hardware keyboard. */
+/* No reflow and no phone layout: under min-width the page scrolls sideways. */
 main {
   padding: 1.75rem 1.5rem 6rem;
   min-width: 1200px;
@@ -155,7 +150,6 @@ h1 {
   margin: 0 0 1.2rem;
 }
 
-/* Layer cards: the index of the stack. */
 .cardrow {
   display: flex;
   flex-wrap: wrap;
@@ -177,8 +171,7 @@ h1 {
   flex: 1 1 0;
   min-width: 8.5rem;
 }
-/* Layer names come out of config.ts, so they are set in the body face:
-   Silkscreen labels the interface's own words, not the config's. */
+/* Config strings use the body face: Silkscreen reads "&" as "$". */
 .lcard-name {
   font-weight: 700;
   font-size: var(--t-lg);
@@ -202,9 +195,7 @@ h1 {
   transform: translate(3px, 3px);
 }
 
-/* The word carries the kind. No fill chip: the board legend already spends
-   empty/dither/solid on free/mapped/trigger, and one page cannot teach two
-   meanings for the same three fills. */
+/* Badges take no fill: empty, dither, and solid already mean free, mapped, and trigger. */
 .badge {
   align-self: flex-start;
   margin-top: 0.22rem;
@@ -223,7 +214,6 @@ h1 {
   border-color: var(--paper);
 }
 
-/* State strip: what the layer is doing right now. Absent unless one is live. */
 .strip {
   display: none;
   align-items: center;
@@ -260,8 +250,6 @@ h1 {
   letter-spacing: 0;
 }
 
-/* The deck edge: the page's subject is a stack of layers, so the board and
-   its probe are drawn as the front card of one. */
 .stage {
   background: var(--paper);
   border: var(--rule) solid var(--ink);
@@ -281,8 +269,7 @@ h1 {
   display: flex;
   gap: 0.34rem;
 }
-/* Fixed height, not aspect-ratio: wide caps like the 6.25u spacebar would
-   otherwise stretch their whole row. */
+/* Fixed height: with aspect-ratio the 6.25u spacebar stretches its whole row. */
 .key {
   flex: 1;
   position: relative;
@@ -324,8 +311,6 @@ h1 {
   font-size: var(--t-cap);
   padding-top: 0.55rem;
 }
-/* On the base layer the printed letter is the content, so it leaves the
-   corner for the middle of the cap. */
 .board.base .key .legend {
   position: static;
   font-size: var(--t-sm);
@@ -334,8 +319,7 @@ h1 {
   background-image: radial-gradient(var(--ink) 0.6px, transparent 0.7px);
   background-size: 5px 5px;
 }
-/* Unmapped keys stay fully legible: an unclaimed key is what you are
-   hunting for when you add a mapping. The empty cap already says "free". */
+/* Unmapped keys must stay fully legible: finding a free key is one of the page's jobs. */
 .key.trigger {
   background: var(--ink);
   color: var(--paper);
@@ -355,7 +339,6 @@ h1 {
   outline-offset: -6px;
 }
 
-/* The probe: one key, interrogated across every layer at once. */
 .probe {
   border-top: var(--rule) solid var(--ink);
   padding: 0.8rem 0.85rem;
@@ -387,8 +370,7 @@ h1 {
   border-left: 0;
   padding-left: 0;
 }
-/* One-bit has no grey: secondary rank is carried by size and case, never
-   by a faded ink. */
+/* One-bit: rank comes from size and case, never a faded ink. */
 .probe-list .pl {
   font-size: var(--t-xs);
 }
@@ -475,7 +457,6 @@ h1 {
   color: var(--paper);
 }
 
-/* Practice follows the layer cards: one drill on screen, never four. */
 .rep {
   display: none;
   padding: 0.2rem 0 0.2rem;

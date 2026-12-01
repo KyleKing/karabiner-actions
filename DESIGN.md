@@ -168,7 +168,7 @@ The four density steps that stand in for a palette are gradients, not colors, so
 
 ### Hierarchy
 
-Two faces, declared as custom properties on `:root` in the generator. No literal `font-size` appears anywhere else in the stylesheet; a new literal is drift, not a decision. Nothing on the page renders below 11px.
+Two faces, declared as custom properties on `:root` in `page/page.css`. No literal `font-size` appears anywhere else in the stylesheet; a new literal is drift, not a decision. Nothing on the page renders below 11px.
 
 Silkscreen is **chrome only** — three sizes, all of them furniture:
 

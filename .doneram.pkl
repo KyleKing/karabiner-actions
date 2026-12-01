@@ -54,6 +54,7 @@ tools = new {
     sites = new { actionSite("kyleking/doneram", freshnessYml) }
   }
   ["dprint-plugin-json"] = dprintPlugin("dprint/dprint-plugin-json", #"plugins\.dprint\.dev/json-([\d.]+)\.wasm"#)
+  ["dprint-plugin-malva"] = dprintPlugin("g-plane/malva", #"plugins\.dprint\.dev/g-plane/malva-v([\d.]+)\.wasm"#)
   ["dprint-plugin-markdown"] =
     dprintPlugin("dprint/dprint-plugin-markdown", #"plugins\.dprint\.dev/markdown-([\d.]+)\.wasm"#)
   ["dprint-plugin-pretty_yaml"] =

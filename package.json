@@ -1,12 +1,12 @@
 {
   "name": "karabiner-actions",
   "version": "0.0.1",
+  "private": true,
   "description": "Generate Karabiner JSON",
-  "main": "my-index.ts",
   "scripts": {
     "build": "tsx my-index.ts",
     "docs": "tsx generate-docs.ts",
-    "check": "npm run check:types && npm run check:biome",
+    "check": "pnpm run check:types && pnpm run check:biome",
     "check:types": "tsc --noEmit",
     "check:biome": "biome check .",
     "fix": "biome check --write .",
@@ -18,19 +18,22 @@
     "type": "git",
     "url": "git+https://github.com/KyleKing/karabiner-actions.git"
   },
-  "author": "",
+  "author": "Kyle King",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/KyleKing/karabiner-actions/issues"
   },
   "homepage": "https://github.com/KyleKing/karabiner-actions#readme",
+  "dependencies": {
+    "karabiner.ts": "^1.38.0"
+  },
   "devDependencies": {
     "@biomejs/biome": "2.5.6",
-    "@types/node": "^26.1.2",
-    "tsx": "^4.23.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },
-  "dependencies": {
-    "karabiner.ts": "^1.31.0"
+  "engines": {
+    "node": ">=26"
   }
 }

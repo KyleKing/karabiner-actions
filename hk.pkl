@@ -12,22 +12,22 @@ local basic_checks = new Mapping<String, Step> {
 
 local linters = new Mapping<String, Step> {
   ["biome"] = (Builtins.biome) {
-    check = "npx --no-install -- biome check --no-errors-on-unmatched {{files}}"
-    fix = "npx --no-install -- biome check --write --no-errors-on-unmatched {{files}}"
+    check = "pnpm exec biome check --no-errors-on-unmatched {{files}}"
+    fix = "pnpm exec biome check --write --no-errors-on-unmatched {{files}}"
   }
-  ["tsc"] = (Builtins.tsc) { batch = false; prefix = "npx --no-install --" }
+  ["tsc"] = (Builtins.tsc) { batch = false; prefix = "pnpm exec" }
 }
 
 local slow_checks = new Mapping<String, Step> {
   ["test"] = new Step {
     glob = List("*.test.ts")
     batch = false
-    check = "npx --no-install -- node --import tsx --test \"*.test.ts\""
+    check = "pnpm test"
   }
   ["docs"] = new Step {
     glob = List("config.ts", "generate-docs.ts", "keyboard-layout.ts", "layers.ts")
     batch = false
-    check = "npm run docs >/dev/null && git diff --exit-code docs/keyboard.html"
+    check = "pnpm run docs >/dev/null && git diff --exit-code docs/keyboard.html"
   }
 }
 

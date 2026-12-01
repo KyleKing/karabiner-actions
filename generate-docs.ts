@@ -530,7 +530,7 @@ fdf9541c.
     </table>
   </details>
 
-  <p class="colophon">Read out of the compiled rules by npm run docs, so it cannot drift from config.ts. Hold a real chord and the board follows it, in the key order Karabiner enforces. Display type is Silkscreen, SIL Open Font License.</p>
+  <p class="colophon">Read out of the compiled rules by pnpm run docs, so it cannot drift from config.ts. Hold a real chord and the board follows it, in the key order Karabiner enforces. Display type is Silkscreen, SIL Open Font License.</p>
 </main>
 <script>
 const DATA = ${JSON.stringify(data)};

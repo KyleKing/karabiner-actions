@@ -35,20 +35,20 @@ alternative activation patterns:
 ## Quick Start
 
 ```sh
-# Install Node (alternatively with brew, asdf, nvm, apt-get, etc.)
+# Install Node and pnpm
 mise install
 
 # Install dependencies
-npm install
+pnpm install
 
 # Apply changes from config
-npm run build
+pnpm build
 
 # Regenerate the keyboard diagram at docs/keyboard.html
-npm run docs
+pnpm run docs
 
 # Check the config for layer conflicts
-npm test
+pnpm test
 ```
 
 ## Features
@@ -92,7 +92,7 @@ Remove the workaround once a Karabiner-Elements release fixes #4633:
 
 1. Upgrade Karabiner-Elements
 2. Delete `ROLLOVER_FIX`, its `.to(ROLLOVER_FIX)` calls, and this section
-3. Run `npm run build`
+3. Run `pnpm build`
 4. In a text editor, press `s`, press `l`, release `s`, then release `l`, with
    each key held for under 200ms. Repeat 10 times, then try `lk`, `as`, and
    `jk`. Each attempt should type both letters once. If any letter doubles,
@@ -100,16 +100,16 @@ Remove the workaround once a Karabiner-Elements release fixes #4633:
 
 ## Documentation
 
-`npm run docs` writes [docs/keyboard.html](./docs/keyboard.html), a keyboard diagram built by reading the compiled Karabiner rules rather than a hand-maintained copy of them, so it cannot drift from the config. Open it directly in a browser.
+`pnpm run docs` writes [docs/keyboard.html](./docs/keyboard.html), a keyboard diagram built by reading the compiled Karabiner rules rather than a hand-maintained copy of them, so it cannot drift from the config. Open it directly in a browser.
 
 Click a tab to pin a layer, or hold the real chord (spacebar, then the trigger key) and the diagram follows along. Home row mods stay badged on every layer.
 
-The page also reports conflicts that Karabiner itself will not warn about: a trigger sitting on a home row mod key, a non-strict `key_down_order`, a trigger window wider than the profile threshold, and two layers claiming the same chord. `npm test` asserts the same rules, so CI fails rather than shipping a config that breaks typing.
+The page also reports conflicts that Karabiner itself will not warn about: a trigger sitting on a home row mod key, a non-strict `key_down_order`, a trigger window wider than the profile threshold, and two layers claiming the same chord. `pnpm test` asserts the same rules, so CI fails rather than shipping a config that breaks typing.
 
 ### Layout
 
 - `config.ts` — the rules and profile parameters, imported by everything else
-- `my-index.ts` — writes the profile (`npm run build`)
+- `my-index.ts` — writes the profile (`pnpm build`)
 - `layers.ts` — reads the compiled rules back out and finds conflicts
 - `generate-docs.ts` / `keyboard-layout.ts` — render the diagram
 

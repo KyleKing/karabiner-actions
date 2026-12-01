@@ -12,27 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-          cache: "npm"
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - name: Type check
-        run: npm run check:types
+        run: pnpm run check:types
 
       - name: Lint
-        run: npm run check:biome
+        run: pnpm run check:biome
 
       - name: Test
-        run: npm test
+        run: pnpm test
 
       - name: Verify docs are up to date
         run: |
-          npm run docs
+          pnpm run docs
           git diff --exit-code docs/keyboard.html || {
             echo "docs/keyboard.html is out of sync with the config"
-            echo "Run 'npm run docs' and commit the result"
+            echo "Run 'pnpm run docs' and commit the result"
             exit 1
           }

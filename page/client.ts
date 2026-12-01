@@ -50,6 +50,14 @@ function glyphFor(code: string) {
   return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
 }
 
+// Config strings reach the DOM only as text nodes, never through innerHTML.
+function node(tag: string, className: string, ...children: (Node | string)[]) {
+  const el = document.createElement(tag)
+  if (className) el.className = className
+  el.append(...children)
+  return el
+}
+
 function sends(layer: Layer, code: string) {
   const hit = layer.mappings.find((m) => m.from === code)
   return hit ? hit.to : null
@@ -106,9 +114,9 @@ function paintStrip(layer: Layer | undefined, live: "holding" | "latched" | null
   strip.setAttribute("aria-hidden", "false")
   ;(strip.querySelector(".st-name") as HTMLElement).textContent = layer.description
   ;(strip.querySelector(".st-state") as HTMLElement).textContent = latched ? "latched" : "holding"
-  ;(strip.querySelector(".st-keys") as HTMLElement).innerHTML = layer.triggerKeys
-    .map((k) => `<span class="kcap${latched ? " up" : ""}">${glyphFor(k)}</span>`)
-    .join("")
+  ;(strip.querySelector(".st-keys") as HTMLElement).replaceChildren(
+    ...layer.triggerKeys.map((k) => node("span", latched ? "kcap up" : "kcap", glyphFor(k))),
+  )
   ;(strip.querySelector(".st-exit") as HTMLElement).textContent = latched
     ? `released, still on. ${layer.exitKeys.map(glyphFor).join(" or ")} closes it`
     : "keep both down. Release either to close"
@@ -116,12 +124,14 @@ function paintStrip(layer: Layer | undefined, live: "holding" | "latched" | null
 
 function paintTable(layer: Layer | undefined) {
   if (!layer) {
-    mapBody.innerHTML = '<tr><td colspan="2">Base — every key sends its printed legend.</td></tr>'
+    const cell = node("td", "", "Base — every key sends its printed legend.") as HTMLTableCellElement
+    cell.colSpan = 2
+    mapBody.replaceChildren(node("tr", "", cell))
     return
   }
-  mapBody.innerHTML = layer.mappings
-    .map((m) => `<tr><td>${glyphFor(m.from)}</td><td>${m.to}</td></tr>`)
-    .join("")
+  mapBody.replaceChildren(
+    ...layer.mappings.map((m) => node("tr", "", node("td", "", glyphFor(m.from)), node("td", "", m.to))),
+  )
 }
 
 function paintProbe(code: string) {
@@ -138,17 +148,12 @@ function paintProbe(code: string) {
     }
   }
   const mod = DATA.homeRowMods[code]
-  const parts = [`<span class="probe-key">${glyphFor(code)}</span>`]
-  if (mod) parts.push(`<span>held: ${MOD_GLYPHS[mod]}</span>`)
-  parts.push(
-    '<ul class="probe-list">'
-      + (claims.length
-        ? claims.map((c) => `<li><span class="pl">${c.name}</span><b>${c.out}</b></li>`).join("")
-        : "<li>No layer claims this key.</li>")
-      + "</ul>",
-  )
-  if (free) parts.push(`<span class="probe-free">free on ${free} layer${free === 1 ? "" : "s"}</span>`)
-  probe.innerHTML = parts.join("")
+  const parts = [node("span", "probe-key", glyphFor(code))]
+  if (mod) parts.push(node("span", "", `held: ${MOD_GLYPHS[mod]}`))
+  const items = claims.map((c) => node("li", "", node("span", "pl", c.name), node("b", "", c.out)))
+  parts.push(node("ul", "probe-list", ...(items.length ? items : [node("li", "", "No layer claims this key.")])))
+  if (free) parts.push(node("span", "probe-free", `free on ${free} layer${free === 1 ? "" : "s"}`))
+  probe.replaceChildren(...parts)
 }
 
 for (const card of cards) {

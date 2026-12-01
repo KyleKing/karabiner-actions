@@ -109,10 +109,12 @@ function renderPractice(layers: Layer[]): string {
         : `hold ${trigger} past ${l.threshold}ms`
       const inputs = words
         .map((w) => {
-          const id = `t-${l.id}-${w.replace(/\W/g, "")}`
+          const id = escapeHtml(`t-${l.id}-${w.replace(/\W/g, "")}`)
           return `<span class="test-row">
             <label class="test-word" for="${id}">${escapeHtml(l.kind === "chord" ? `Space then ${w}` : w)}</label>
-            <input class="test-input" id="${id}" type="text" data-word="${w}" data-layer="${l.id}" data-kind="${l.kind}" data-threshold="${l.threshold}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+            <input class="test-input" id="${id}" type="text" data-word="${escapeHtml(w)}" data-layer="${
+              escapeHtml(l.id)
+            }" data-kind="${l.kind}" data-threshold="${l.threshold}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="test-status" role="status"></span>
           </span>`
         })
@@ -120,7 +122,7 @@ function renderPractice(layers: Layer[]): string {
       const wordBlock = inputs
         ? `<div class="drill"><div class="practice-words">${inputs}</div></div>`
         : ""
-      return `<div class="rep" data-layer="${l.id}" data-threshold="${l.threshold}">
+      return `<div class="rep" data-layer="${escapeHtml(l.id)}" data-threshold="${l.threshold}">
         <div class="rep-head">
           <b class="rep-name">${escapeHtml(l.description)}</b>
           <span class="badge">${layerKind(l)}</span>
@@ -149,7 +151,7 @@ function renderKeyboard(): string {
     const caps = row
       .map((cap) => {
         const style = cap.width ? ` style="flex:${cap.width}"` : ""
-        return `<div class="key" data-code="${cap.code}"${style} role="img">
+        return `<div class="key" data-code="${escapeHtml(cap.code)}"${style} role="img">
           <span class="legend">${escapeHtml(cap.label)}</span>
           <span class="mod"></span>
           <span class="out"></span>
@@ -179,9 +181,11 @@ function buildPage(): string {
       const chord = l.kind === "chord"
         ? l.triggerKeys.map(triggerGlyph).join(" then ")
         : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`
-      return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${l.id}"><span class="lcard-name">${
-        escapeHtml(l.description)
-      }</span><span class="lcard-chord">${chord}</span><span class="badge">${layerKind(l)}</span></button>`
+      return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${
+        escapeHtml(l.id)
+      }"><span class="lcard-name">${escapeHtml(l.description)}</span><span class="lcard-chord">${
+        escapeHtml(chord)
+      }</span><span class="badge">${layerKind(l)}</span></button>`
     }),
   ].join("")
 

@@ -101,10 +101,10 @@ function modPair(order: [ModKey, ModKey], held: [ModKey, ModKey]) {
     .to(ROLLOVER_FIX);
 }
 
-function modTap(key: ModKey, canceledOptions: { halt?: boolean } = {}) {
+function modTap(key: ModKey) {
   return map(key)
     .toIfAlone(key, {}, { halt: true })
-    .toDelayedAction(toKey("vk_none"), toKey(key, {}, canceledOptions))
+    .toDelayedAction(toKey("vk_none"), toKey(key))
     .toIfHeldDown(HOME_ROW_MODS[key], {}, { halt: true })
     .to(ROLLOVER_FIX);
 }
@@ -115,6 +115,19 @@ function modPairs(hand: Hand) {
       .slice(i + 1)
       .flatMap((b) => [modPair([a, b], [a, b]), modPair([b, a], [a, b])]),
   );
+}
+
+// Chords come before single keys because the first match wins
+function homeRowMods(hand: Hand) {
+  const [shift, ctrl, alt, gui] = hand;
+  return [
+    holdChord([...hand]),
+    holdChord([shift, ctrl, alt]),
+    holdChord([shift, alt, gui]),
+    holdChord([ctrl, alt, gui]),
+    ...modPairs(hand),
+    ...hand.map((key) => modTap(key)),
+  ];
 }
 
 export const rules = [
@@ -444,29 +457,10 @@ export const rules = [
       map("equal_sign").to("hyphen", ["left_shift"]), // _
     ]),
 
-  // Home row mods. Chords come before single keys because the first match wins.
+  // Home row mods
   rule(
     `Home Row Mods (GUI: ${L_GUI}, Ctrl: ${L_CTRL}, Alt: ${L_ALT}, Shift: ${L_SHIFT})`,
-  ).manipulators([
-    holdChord([...LEFT_HAND]),
-    // Holding Shift+Ctrl+Alt also holds Command on the left hand only
-    holdChord([L_SHIFT, L_CTRL, L_ALT], [...LEFT_HAND]),
-    holdChord([L_SHIFT, L_ALT, L_GUI]),
-    holdChord([L_CTRL, L_ALT, L_GUI]),
-    ...modPairs(LEFT_HAND),
-    modTap(L_SHIFT),
-    modTap(L_CTRL),
-    modTap(L_ALT),
-    // halt here also blocks the Command hold once another key cancels the tap
-    modTap(L_GUI, { halt: true }),
-
-    holdChord([...RIGHT_HAND]),
-    holdChord([R_SHIFT, R_CTRL, R_ALT]),
-    holdChord([R_SHIFT, R_ALT, R_GUI]),
-    holdChord([R_CTRL, R_ALT, R_GUI]),
-    ...modPairs(RIGHT_HAND),
-    ...RIGHT_HAND.map((key) => modTap(key)),
-  ]),
+  ).manipulators([...homeRowMods(LEFT_HAND), ...homeRowMods(RIGHT_HAND)]),
 ];
 
 export const parameters = {

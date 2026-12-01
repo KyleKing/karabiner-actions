@@ -1,7 +1,13 @@
 // Version literals this repo pins outside pnpm. A site matching other than `expect` times fails the run.
 
-amends "package://github.com/kyleking/doneram/releases/download/v0.6.1/doneram@0.6.1#/Config.pkl"
-import "package://github.com/kyleking/doneram/releases/download/v0.6.1/doneram@0.6.1#/Config.pkl"
+amends "package://github.com/kyleking/doneram/releases/download/v3.1.0/doneram@3.1.0#/Config.pkl"
+import "package://github.com/kyleking/doneram/releases/download/v3.1.0/doneram@3.1.0#/Config.pkl"
+
+// Discovery rewrites `node = "26"` to an exact version, and `ignore` does not stop that.
+discover = false
+// Both run pnpm in the job that holds a write token.
+lockfiles = false
+manifests = false
 
 local ciYml = ".github/workflows/ci.yml"
 local freshnessYml = ".github/workflows/freshness.yml"

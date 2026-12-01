@@ -2,7 +2,7 @@ import { type BuildContext, type Rule, toSetVar } from "karabiner.ts";
 
 type RuleBuilder = { build(context?: BuildContext): Rule };
 
-// Remove, with KE_ROLLOVER_FIX, once https://github.com/pqrs-org/Karabiner-Elements/issues/4633 is fixed.
+// Remove once https://github.com/pqrs-org/Karabiner-Elements/issues/4633 is fixed.
 export function withRolloverFix(builder: RuleBuilder): RuleBuilder {
   return {
     build(context) {

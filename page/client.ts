@@ -84,12 +84,12 @@ function paint(layerId: string, live: "holding" | "latched" | null) {
     // still going spare.
     el.classList.toggle("claimed", !layer && CLAIMED.has(code))
     const parts = [glyphFor(code)]
-    if (isTrigger) parts.push("opens " + (layer as Layer).description)
+    if (isTrigger) parts.push(`opens ${(layer as Layer).description}`)
     else if (isExit) parts.push("closes this layer")
-    else if (out) parts.push("sends " + out)
+    else if (out) parts.push(`sends ${out}`)
     else if (layer) parts.push("unmapped here")
     else if (!CLAIMED.has(code)) parts.push("claimed by no layer")
-    if (mod) parts.push("held, it is " + MOD_GLYPH[mod])
+    if (mod) parts.push(`held, it is ${MOD_GLYPH[mod]}`)
     el.setAttribute("aria-label", parts.join(", "))
   }
   board.classList.toggle("base", !layer)
@@ -117,10 +117,10 @@ function paintStrip(layer: Layer | undefined, live: "holding" | "latched" | null
   ;(strip.querySelector(".st-name") as HTMLElement).textContent = layer.description
   ;(strip.querySelector(".st-state") as HTMLElement).textContent = latched ? "latched" : "holding"
   ;(strip.querySelector(".st-keys") as HTMLElement).innerHTML = layer.triggerKeys
-    .map((k) => '<span class="kcap' + (latched ? " up" : "") + '">' + glyphFor(k) + "</span>")
+    .map((k) => `<span class="kcap${latched ? " up" : ""}">${glyphFor(k)}</span>`)
     .join("")
   ;(strip.querySelector(".st-exit") as HTMLElement).textContent = latched
-    ? "released, still on. " + layer.exitKeys.map(glyphFor).join(" or ") + " closes it"
+    ? `released, still on. ${layer.exitKeys.map(glyphFor).join(" or ")} closes it`
     : "keep both down. Release either to close"
 }
 
@@ -130,7 +130,7 @@ function paintTable(layer: Layer | undefined) {
     return
   }
   mapBody.innerHTML = layer.mappings
-    .map((m) => "<tr><td>" + glyphFor(m.from) + "</td><td>" + m.to + "</td></tr>")
+    .map((m) => `<tr><td>${glyphFor(m.from)}</td><td>${m.to}</td></tr>`)
     .join("")
 }
 
@@ -148,16 +148,16 @@ function paintProbe(code: string) {
     }
   }
   const mod = DATA.homeRowMods[code]
-  const parts = ['<span class="probe-key">' + glyphFor(code) + "</span>"]
-  if (mod) parts.push("<span>held: " + MOD_GLYPH[mod] + "</span>")
+  const parts = [`<span class="probe-key">${glyphFor(code)}</span>`]
+  if (mod) parts.push(`<span>held: ${MOD_GLYPH[mod]}</span>`)
   parts.push(
     '<ul class="probe-list">'
       + (claims.length
-        ? claims.map((c) => '<li><span class="pl">' + c.name + "</span><b>" + c.out + "</b></li>").join("")
+        ? claims.map((c) => `<li><span class="pl">${c.name}</span><b>${c.out}</b></li>`).join("")
         : "<li>No layer claims this key.</li>")
       + "</ul>",
   )
-  if (free) parts.push('<span class="probe-free">free on ' + free + " layer" + (free === 1 ? "" : "s") + "</span>")
+  if (free) parts.push(`<span class="probe-free">free on ${free} layer${free === 1 ? "" : "s"}</span>`)
   probe.innerHTML = parts.join("")
 }
 
@@ -256,9 +256,9 @@ function cue(rep: Rep) {
   rep.cueTarget = target
   const entry = rep.layer.kind === "chord"
     ? rep.layer.triggerKeys.map(glyphFor).join(" then ")
-    : "hold " + glyphFor(rep.layer.triggerKeys[0] as string)
+    : `hold ${glyphFor(rep.layer.triggerKeys[0] as string)}`
   rep.cueText.textContent = target
-    ? entry + " → " + glyphFor(target.from) + " for " + target.to
+    ? `${entry} → ${glyphFor(target.from)} for ${target.to}`
     : entry
 }
 
@@ -272,7 +272,7 @@ function record(rep: Rep, entry: Attempt) {
       // Clamped off the ends so a mark at 0ms or beyond the scale still
       // renders as a whole bar instead of half a bar hanging off the edge.
       const pct = Math.max(1, Math.min(99, (h.value / rep.span) * 100))
-      return '<span class="mark age' + i + '" style="left:' + pct + '%"></span>'
+      return `<span class="mark age${i}" style="left:${pct}%"></span>`
     })
     .join("")
   const values = rep.history.map((h) => h.value)
@@ -280,10 +280,10 @@ function record(rep: Rep, entry: Attempt) {
   const med = median(values)
   const off = med - rep.threshold
   const side = rep.layer.kind === "chord"
-    ? (off <= 0 ? Math.abs(off) + "ms of room" : off + "ms too slow")
-    : (off >= 0 ? off + "ms over" : Math.abs(off) + "ms under")
+    ? (off <= 0 ? `${Math.abs(off)}ms of room` : `${off}ms too slow`)
+    : (off >= 0 ? `${off}ms over` : `${Math.abs(off)}ms under`)
   rep.verdict.innerHTML = "<b>" + hits + "/" + rep.history.length + " worked</b> · median " + med + "ms · " + side
-    + "." + ((rep.history[0] as Attempt).note ? " " + (rep.history[0] as Attempt).note : "")
+    + "." + ((rep.history[0] as Attempt).note ? ` ${(rep.history[0] as Attempt).note}` : "")
 }
 
 for (const el of document.querySelectorAll<HTMLElement>(".rep")) {
@@ -306,12 +306,12 @@ for (const el of document.querySelectorAll<HTMLElement>(".rep")) {
   }
   reps.set(layer.id, rep)
   const line = el.querySelector(".scale-line") as HTMLElement
-  line.style.left = ((threshold / span) * 100) + "%"
-  line.dataset.label = threshold + "ms"
+  line.style.left = `${(threshold / span) * 100}%`
+  line.dataset.label = `${threshold}ms`
   const steps = 4
   ;(el.querySelector(".scale-ticks") as HTMLElement).innerHTML = Array.from(
     { length: steps + 1 },
-    (_, i) => '<i style="left:' + ((i / steps) * 100) + '%" data-ms="' + Math.round((span / steps) * i) + '"></i>',
+    (_, i) => `<i style="left:${(i / steps) * 100}%" data-ms="${Math.round((span / steps) * i)}"></i>`,
   ).join("")
   cue(rep)
 }
@@ -384,7 +384,7 @@ addEventListener("keyup", (event) => {
     const rolled = rep.open.rollIn
     let note = ""
     if (rolled !== null && rolled < rep.threshold) {
-      note = "You hit the action key at " + rolled + "ms, before the layer opened. That types the raw characters."
+      note = `You hit the action key at ${rolled}ms, before the layer opened. That types the raw characters.`
     } else if (!opened) {
       note = "Released before the layer opened, so this was a tap and types the character."
     }
@@ -460,17 +460,17 @@ for (const input of document.querySelectorAll<HTMLInputElement>(".test-input")) 
       return
     }
     if (typed !== word) {
-      status.textContent = 'the layer fired. Got "' + input.value + '", wanted "' + word + '"'
+      status.textContent = `the layer fired. Got "${input.value}", wanted "${word}"`
       return
     }
     if (kind !== "chord") {
       status.textContent = "clean, no misfire"
       return
     }
-    if (capturedGap === null) status.textContent = "press ␣ right before " + word
+    if (capturedGap === null) status.textContent = `press ␣ right before ${word}`
     else if (capturedGap > threshold) {
-      status.textContent = "clean, but the chord missed by " + (capturedGap - threshold) + "ms"
-    } else status.textContent = "clean, chord at " + capturedGap + "ms"
+      status.textContent = `clean, but the chord missed by ${capturedGap - threshold}ms`
+    } else status.textContent = `clean, chord at ${capturedGap}ms`
   }
 
   input.addEventListener("focus", () => {

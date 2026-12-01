@@ -61,7 +61,7 @@ local slow_checks = new Mapping<String, Step> {
     ["tsc"] {
         batch = false
         glob = List("**/*.ts")
-        check = "pnpm exec tsc --noEmit"
+        check = "pnpm exec tsc --noEmit && pnpm exec tsc --project page"
     }
 }
 

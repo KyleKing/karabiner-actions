@@ -1,12 +1,18 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { stripTypeScriptTypes } from "node:module"
 import { dirname } from "node:path"
 import { parameters } from "./config.ts"
 import { BROWSER_CODE_TO_KEY, KEYBOARD_LAYOUT } from "./keyboard-layout.ts"
 import { type Conflict, extractHomeRowMods, extractLayers, findConflicts, type Layer } from "./layers.ts"
+import type { PageData } from "./page/data.ts"
 
 const OUT = "docs/keyboard.html"
 
 const readPage = (name: string) => readFileSync(new URL(`./page/${name}`, import.meta.url), "utf8")
+
+// Stripping blanks the types in place. The cleanup is safe only while client.ts has no multiline template literal.
+const clientScript = () =>
+  stripTypeScriptTypes(readPage("client.ts")).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trimStart()
 
 // Real words picked to maximize the chance of exposing a false trigger:
 // chord layers key off the last letter (a word starting with it, after a
@@ -173,7 +179,7 @@ function buildPage(): string {
   const conflicts = findConflicts(layers, homeRowMods)
   const profileThreshold = parameters["basic.simultaneous_threshold_milliseconds"]
 
-  const data = {
+  const data: PageData = {
     layers,
     homeRowMods,
     browserCodes: BROWSER_CODE_TO_KEY,
@@ -281,7 +287,7 @@ ${readPage("fonts.css")}${readPage("page.css")}</style>
 </main>
 <script>
 const DATA = ${JSON.stringify(data)};
-${readPage("client.js")}</script>
+${clientScript()}</script>
 `
 }
 

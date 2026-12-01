@@ -1,0 +1,9 @@
+{
+  // Browser code: DOM lib and no Node types. The root config covers Node code without the DOM lib.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": []
+  },
+  "include": ["*.ts"]
+}

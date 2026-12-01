@@ -15,8 +15,8 @@
   "author": "Kyle King",
   "scripts": {
     "build": "tsx my-index.ts",
-    "check": "tsc --noEmit && biome check .",
-    "docs": "tsx generate-docs.ts",
+    "check": "tsc --noEmit && tsc --project page && biome check .",
+    "docs": "tsx --disable-warning=ExperimentalWarning generate-docs.ts",
     "fmt": "dprint fmt",
     "fmt:check": "dprint check",
     "test": "node --import tsx --test \"*.test.ts\""

@@ -3,7 +3,7 @@ import { stripTypeScriptTypes } from "node:module"
 import { dirname } from "node:path"
 import { parameters } from "./config.ts"
 import { BROWSER_CODE_TO_KEY, KEYBOARD_LAYOUT } from "./keyboard-layout.ts"
-import { type Conflict, extractHomeRowMods, extractLayers, findConflicts, type Layer } from "./layers.ts"
+import { type Conflict, extractHomeRowMods, extractLayers, findConflicts, type Layer, MOD_GLYPHS } from "./layers.ts"
 import type { PageData } from "./page/data.ts"
 
 const OUT = "docs/keyboard.html"
@@ -36,19 +36,19 @@ function riskWords(layer: Layer): string[] {
 
 // "Space" spelled out, not ␣: at body sizes the open-box glyph reads as an
 // underscore, and half the page's instructions hang off it.
-const TRIGGER_GLYPHS: Record<string, string> = {
+const KEY_NAMES: Record<string, string> = {
   caps_lock: "⇪",
   escape: "Escape",
   quote: "'",
   spacebar: "Space",
 }
-const triggerGlyph = (key: string) => TRIGGER_GLYPHS[key] ?? key.toUpperCase()
+const triggerGlyph = (key: string) => KEY_NAMES[key] ?? key.toUpperCase()
 
 // Hold, sticky, and mod-tap are three different gestures. The badge names the
 // kind and the state strip names what the layer is doing right now, so the two
 // never repeat a word.
-function layerKind(layer: Layer): "hold" | "sticky" | "modtap" {
-  if (layer.kind === "modTap") return "modtap"
+function layerKind(layer: Layer): "hold" | "sticky" | "mod-tap" {
+  if (layer.kind === "modTap") return "mod-tap"
   return layer.sticky ? "sticky" : "hold"
 }
 
@@ -59,12 +59,6 @@ function stickyExits(layers: Layer[]): string {
   if (keys.length === 0) return "Nothing"
   if (keys.length === 1) return keys[0] as string
   return `${keys.slice(0, -1).join(", ")} or ${keys.at(-1)}`
-}
-
-const KIND_LABEL: Record<string, string> = {
-  hold: "hold",
-  sticky: "sticky",
-  modtap: "mod-tap",
 }
 
 const escapeHtml = (s: string) =>
@@ -113,7 +107,6 @@ function renderPractice(layers: Layer[]): string {
   const rows = layers
     .map((l) => {
       const words = riskWords(l)
-      const kind = layerKind(l)
       const trigger = triggerGlyph(l.triggerKeys[0] ?? "")
       const second = l.triggerKeys[1] ? triggerGlyph(l.triggerKeys[1]) : ""
       const target = l.kind === "chord"
@@ -135,7 +128,7 @@ function renderPractice(layers: Layer[]): string {
       return `<div class="rep" data-layer="${l.id}" data-threshold="${l.threshold}">
         <div class="rep-head">
           <b class="rep-name">${escapeHtml(l.description)}</b>
-          <span class="badge badge-${kind}">${KIND_LABEL[kind]}</span>
+          <span class="badge">${layerKind(l)}</span>
           <span class="rep-target">${escapeHtml(target)}</span>
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
@@ -188,15 +181,12 @@ function buildPage(): string {
   const cards = [
     `<button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button>`,
     ...layers.map((l) => {
-      const kind = layerKind(l)
       const chord = l.kind === "chord"
         ? l.triggerKeys.map(triggerGlyph).join(" then ")
         : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`
       return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${l.id}"><span class="lcard-name">${
         escapeHtml(l.description)
-      }</span><span class="lcard-chord">${chord}</span><span class="badge badge-${kind}">${
-        KIND_LABEL[kind]
-      }</span></button>`
+      }</span><span class="lcard-chord">${chord}</span><span class="badge">${layerKind(l)}</span></button>`
     }),
   ].join("")
 
@@ -287,6 +277,8 @@ ${readPage("fonts.css")}${readPage("page.css")}</style>
 </main>
 <script>
 const DATA = ${JSON.stringify(data)};
+const KEY_NAMES = ${JSON.stringify(KEY_NAMES)};
+const MOD_GLYPHS = ${JSON.stringify(MOD_GLYPHS)};
 ${clientScript()}</script>
 `
 }

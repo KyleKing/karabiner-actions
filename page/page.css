@@ -129,7 +129,6 @@ body {
    the page has a floor and scrolls sideways under it rather than reflowing.
    There is no phone case: these gestures need a hardware keyboard. */
 main {
-  display: block;
   padding: 1.75rem 1.5rem 6rem;
   min-width: 1200px;
   max-width: 1400px;
@@ -204,9 +203,6 @@ h1 {
   color: var(--paper);
   box-shadow: none;
   transform: translate(3px, 3px);
-}
-.lcard[aria-selected="true"] .badge {
-  border-color: var(--paper);
 }
 
 /* The word carries the kind. No fill chip: the board legend already spends
@@ -333,7 +329,7 @@ h1 {
   position: static;
   font-size: var(--t-sm);
 }
-.key.mapped, .board.base .key.claimed {
+.key.mapped, .board.base .key.claimed, .swatch.mapped {
   background-image: radial-gradient(var(--ink) 0.6px, transparent 0.7px);
   background-size: 5px 5px;
 }
@@ -343,7 +339,8 @@ h1 {
   background: var(--ink);
   color: var(--paper);
 }
-.key.exit {
+.key.exit,
+.swatch.exit {
   background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px);
 }
 .key.down {
@@ -370,7 +367,6 @@ h1 {
 }
 .probe-key {
   font-weight: 700;
-  font-size: var(--t-sm);
 }
 .probe-list {
   display: flex;
@@ -421,20 +417,12 @@ h1 {
   height: 14px;
   border: var(--rule) solid var(--ink);
 }
-.swatch.mapped {
-  background-image: radial-gradient(var(--ink) 0.6px, transparent 0.7px);
-  background-size: 5px 5px;
-}
 .swatch.trig {
   background: var(--ink);
 }
 .swatch.held {
   box-shadow: inset 0 0 0 3px var(--ink);
 }
-.swatch.exit {
-  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px);
-}
-
 .card {
   border: var(--rule) solid var(--ink);
   box-shadow: 5px 5px 0 var(--ink);
@@ -477,7 +465,6 @@ h1 {
   font-size: var(--t-cap);
   border: 1px solid var(--ink);
   padding: 0.1rem 0.3rem;
-  justify-self: start;
 }
 .tag-error {
   background: var(--ink);
@@ -523,7 +510,6 @@ h1 {
 }
 .cue-text {
   font-weight: 700;
-  font-size: var(--t-sm);
   border-bottom: var(--rule) solid var(--ink);
   padding-bottom: 2px;
 }
@@ -609,9 +595,6 @@ h1 {
   min-height: 1.3em;
   max-width: 74ch;
 }
-.verdict b {
-  font-size: var(--t-sm);
-}
 .drill {
   border-top: 1px dashed var(--ink);
   padding-top: 0.9rem;
@@ -655,9 +638,6 @@ h1 {
 }
 .howto li {
   margin-bottom: 0.75rem;
-  font-size: var(--t-sm);
-}
-.howto b {
   font-size: var(--t-sm);
 }
 details.card > summary {

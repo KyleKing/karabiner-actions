@@ -17,6 +17,8 @@ type Rep = {
 }
 
 declare const DATA: PageData
+declare const KEY_NAMES: Record<string, string>
+declare const MOD_GLYPHS: Record<string, string>
 
 const root = document.documentElement
 const board = document.getElementById("board") as HTMLElement
@@ -30,18 +32,8 @@ const probe = document.getElementById("probe") as HTMLElement
 const mapBody = document.querySelector("#maptable tbody") as HTMLElement
 const repEls = [...document.querySelectorAll<HTMLElement>(".rep")]
 const practiceNone = document.querySelector(".practice-none") as HTMLElement
-const MOD_GLYPH: Record<string, string> = {
-  left_command: "⌘",
-  right_command: "⌘",
-  left_control: "⌃",
-  right_control: "⌃",
-  left_option: "⌥",
-  right_option: "⌥",
-  left_shift: "⇧",
-  right_shift: "⇧",
-}
 const CLAIMED = new Set(DATA.layers.flatMap((l) => [...l.triggerKeys, ...l.mappings.map((m) => m.from)]))
-const PROBE_HINT = '<span class="probe-hint">Point at a key to see what every layer does with it.</span>'
+const PROBE_HINT = probe.innerHTML
 let pinned = "base"
 let preview: string | null = null
 // A sticky chord (leaderMode) stays active after both keys release in real
@@ -52,7 +44,6 @@ let probedCode: string | null = null
 
 // Same names the Help card uses, so the strip and the instructions never
 // disagree about what closes a layer.
-const KEY_NAMES: Record<string, string> = { spacebar: "Space", quote: "'", escape: "Escape", caps_lock: "⇪" }
 function glyphFor(code: string) {
   return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
 }
@@ -73,13 +64,12 @@ function paint(layerId: string, live: "holding" | "latched" | null) {
     slot.textContent = out
     slot.dataset.len = out.length <= 2 ? "short" : out.length <= 5 ? "medium" : "long"
     const mod = DATA.homeRowMods[code]
-    ;(el.querySelector(".mod") as HTMLElement).textContent = mod ? MOD_GLYPH[mod] as string : ""
+    ;(el.querySelector(".mod") as HTMLElement).textContent = mod ? MOD_GLYPHS[mod] as string : ""
     const isTrigger = triggers.has(code)
     const isExit = exits.has(code)
     el.classList.toggle("trigger", isTrigger)
     el.classList.toggle("exit", isExit)
     el.classList.toggle("mapped", Boolean(out))
-    el.classList.toggle("unmapped", Boolean(layer) && !out && !isTrigger && !isExit)
     // On base, shade what any layer claims so the blank caps read as the keys
     // still going spare.
     el.classList.toggle("claimed", !layer && CLAIMED.has(code))
@@ -89,7 +79,7 @@ function paint(layerId: string, live: "holding" | "latched" | null) {
     else if (out) parts.push(`sends ${out}`)
     else if (layer) parts.push("unmapped here")
     else if (!CLAIMED.has(code)) parts.push("claimed by no layer")
-    if (mod) parts.push(`held, it is ${MOD_GLYPH[mod]}`)
+    if (mod) parts.push(`held, it is ${MOD_GLYPHS[mod]}`)
     el.setAttribute("aria-label", parts.join(", "))
   }
   board.classList.toggle("base", !layer)
@@ -149,7 +139,7 @@ function paintProbe(code: string) {
   }
   const mod = DATA.homeRowMods[code]
   const parts = [`<span class="probe-key">${glyphFor(code)}</span>`]
-  if (mod) parts.push(`<span>held: ${MOD_GLYPH[mod]}</span>`)
+  if (mod) parts.push(`<span>held: ${MOD_GLYPHS[mod]}</span>`)
   parts.push(
     '<ul class="probe-list">'
       + (claims.length

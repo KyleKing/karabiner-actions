@@ -167,7 +167,6 @@ body {
    the page has a floor and scrolls sideways under it rather than reflowing.
    There is no phone case: these gestures need a hardware keyboard. */
 main {
-  display: block;
   padding: 1.75rem 1.5rem 6rem;
   min-width: 1200px;
   max-width: 1400px;
@@ -242,9 +241,6 @@ h1 {
   color: var(--paper);
   box-shadow: none;
   transform: translate(3px, 3px);
-}
-.lcard[aria-selected="true"] .badge {
-  border-color: var(--paper);
 }
 
 /* The word carries the kind. No fill chip: the board legend already spends
@@ -371,7 +367,7 @@ h1 {
   position: static;
   font-size: var(--t-sm);
 }
-.key.mapped, .board.base .key.claimed {
+.key.mapped, .board.base .key.claimed, .swatch.mapped {
   background-image: radial-gradient(var(--ink) 0.6px, transparent 0.7px);
   background-size: 5px 5px;
 }
@@ -381,7 +377,8 @@ h1 {
   background: var(--ink);
   color: var(--paper);
 }
-.key.exit {
+.key.exit,
+.swatch.exit {
   background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px);
 }
 .key.down {
@@ -408,7 +405,6 @@ h1 {
 }
 .probe-key {
   font-weight: 700;
-  font-size: var(--t-sm);
 }
 .probe-list {
   display: flex;
@@ -459,20 +455,12 @@ h1 {
   height: 14px;
   border: var(--rule) solid var(--ink);
 }
-.swatch.mapped {
-  background-image: radial-gradient(var(--ink) 0.6px, transparent 0.7px);
-  background-size: 5px 5px;
-}
 .swatch.trig {
   background: var(--ink);
 }
 .swatch.held {
   box-shadow: inset 0 0 0 3px var(--ink);
 }
-.swatch.exit {
-  background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--ink) 3px 4px);
-}
-
 .card {
   border: var(--rule) solid var(--ink);
   box-shadow: 5px 5px 0 var(--ink);
@@ -515,7 +503,6 @@ h1 {
   font-size: var(--t-cap);
   border: 1px solid var(--ink);
   padding: 0.1rem 0.3rem;
-  justify-self: start;
 }
 .tag-error {
   background: var(--ink);
@@ -561,7 +548,6 @@ h1 {
 }
 .cue-text {
   font-weight: 700;
-  font-size: var(--t-sm);
   border-bottom: var(--rule) solid var(--ink);
   padding-bottom: 2px;
 }
@@ -647,9 +633,6 @@ h1 {
   min-height: 1.3em;
   max-width: 74ch;
 }
-.verdict b {
-  font-size: var(--t-sm);
-}
 .drill {
   border-top: 1px dashed var(--ink);
   padding-top: 0.9rem;
@@ -693,9 +676,6 @@ h1 {
 }
 .howto li {
   margin-bottom: 0.75rem;
-  font-size: var(--t-sm);
-}
-.howto b {
   font-size: var(--t-sm);
 }
 details.card > summary {
@@ -762,7 +742,7 @@ details.card > summary:focus-visible {
 <main id="main" tabindex="-1">
   <h1>Karabiner Layers</h1>
 
-  <div class="cardrow" id="cards" role="tablist" aria-label="Layers"><button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-g"><span class="lcard-name">Navigation Layer (Vim-style)</span><span class="lcard-chord">Space then G</span><span class="badge badge-hold">hold</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="layer-quote"><span class="lcard-name">Media &amp; System Control Layer</span><span class="lcard-chord">hold '</span><span class="badge badge-modtap">mod-tap</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-n"><span class="lcard-name">Numpad Layer (Right-hand)</span><span class="lcard-chord">Space then N</span><span class="badge badge-sticky">sticky</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-v"><span class="lcard-name">Number &amp; Symbol Layer (Space+V)</span><span class="lcard-chord">Space then V</span><span class="badge badge-sticky">sticky</span></button></div>
+  <div class="cardrow" id="cards" role="tablist" aria-label="Layers"><button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-g"><span class="lcard-name">Navigation Layer (Vim-style)</span><span class="lcard-chord">Space then G</span><span class="badge">hold</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="layer-quote"><span class="lcard-name">Media &amp; System Control Layer</span><span class="lcard-chord">hold '</span><span class="badge">mod-tap</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-n"><span class="lcard-name">Numpad Layer (Right-hand)</span><span class="lcard-chord">Space then N</span><span class="badge">sticky</span></button><button type="button" class="lcard" role="tab" aria-selected="false" data-layer="duo-layer-spacebar-v"><span class="lcard-name">Number &amp; Symbol Layer (Space+V)</span><span class="lcard-chord">Space then V</span><span class="badge">sticky</span></button></div>
 
   <div class="workbench">
     <div class="bench-board">
@@ -1030,7 +1010,7 @@ details.card > summary:focus-visible {
     <div class="rep" data-layer="duo-layer-spacebar-g" data-threshold="60">
         <div class="rep-head">
           <b class="rep-name">Navigation Layer (Vim-style)</b>
-          <span class="badge badge-hold">hold</span>
+          <span class="badge">hold</span>
           <span class="rep-target">Space then G within 60ms</span>
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
@@ -1051,7 +1031,7 @@ details.card > summary:focus-visible {
       </div><div class="rep" data-layer="layer-quote" data-threshold="250">
         <div class="rep-head">
           <b class="rep-name">Media &amp; System Control Layer</b>
-          <span class="badge badge-modtap">mod-tap</span>
+          <span class="badge">mod-tap</span>
           <span class="rep-target">hold &#39; past 250ms</span>
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
@@ -1072,7 +1052,7 @@ details.card > summary:focus-visible {
       </div><div class="rep" data-layer="duo-layer-spacebar-n" data-threshold="60">
         <div class="rep-head">
           <b class="rep-name">Numpad Layer (Right-hand)</b>
-          <span class="badge badge-sticky">sticky</span>
+          <span class="badge">sticky</span>
           <span class="rep-target">Space then N within 60ms</span>
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
@@ -1093,7 +1073,7 @@ details.card > summary:focus-visible {
       </div><div class="rep" data-layer="duo-layer-spacebar-v" data-threshold="60">
         <div class="rep-head">
           <b class="rep-name">Number &amp; Symbol Layer (Space+V)</b>
-          <span class="badge badge-sticky">sticky</span>
+          <span class="badge">sticky</span>
           <span class="rep-target">Space then V within 60ms</span>
         </div>
         <p class="cue">Next rep: <span class="cue-text"></span></p>
@@ -1139,6 +1119,8 @@ details.card > summary:focus-visible {
 </main>
 <script>
 const DATA = {"layers":[{"id":"duo-layer-spacebar-g","description":"Navigation Layer (Vim-style)","kind":"chord","sticky":false,"exitKeys":[],"triggerKeys":["spacebar","g"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"h","to":"←"},{"from":"j","to":"↓"},{"from":"k","to":"↑"},{"from":"l","to":"→"},{"from":"u","to":"PgUp"},{"from":"i","to":"PgDn"},{"from":"n","to":"Home"},{"from":"m","to":"End"},{"from":"y","to":"⌥←"},{"from":"o","to":"⌥→"},{"from":"x","to":"⌦"},{"from":"delete_or_backspace","to":"⌫"},{"from":"semicolon","to":"⇧→"},{"from":"a","to":"⇧←"}]},{"id":"layer-quote","description":"Media & System Control Layer","kind":"modTap","sticky":false,"exitKeys":[],"triggerKeys":["quote"],"threshold":250,"keyDownOrder":"n/a","mappings":[{"from":"h","to":"vol −"},{"from":"l","to":"vol +"},{"from":"j","to":"mute"},{"from":"u","to":"bright −"},{"from":"o","to":"bright +"},{"from":"n","to":"prev"},{"from":"comma","to":"play"},{"from":"period","to":"next"},{"from":"k","to":"Mission"},{"from":"i","to":"Launch"},{"from":"q","to":"⌃⌘q"}]},{"id":"duo-layer-spacebar-n","description":"Numpad Layer (Right-hand)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","n"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"j","to":"4"},{"from":"k","to":"5"},{"from":"l","to":"6"},{"from":"m","to":"1"},{"from":"comma","to":"2"},{"from":"period","to":"3"},{"from":"spacebar","to":"0"},{"from":"h","to":"0"},{"from":"p","to":"+"},{"from":"semicolon","to":"-"},{"from":"quote","to":"*"},{"from":"slash","to":"/"},{"from":"return_or_enter","to":"⏎"}]},{"id":"duo-layer-spacebar-v","description":"Number & Symbol Layer (Space+V)","kind":"chord","sticky":true,"exitKeys":["escape","caps_lock"],"triggerKeys":["spacebar","v"],"threshold":60,"keyDownOrder":"strict","mappings":[{"from":"q","to":"1"},{"from":"w","to":"2"},{"from":"e","to":"3"},{"from":"r","to":"4"},{"from":"t","to":"5"},{"from":"y","to":"6"},{"from":"u","to":"7"},{"from":"i","to":"8"},{"from":"o","to":"9"},{"from":"p","to":"0"},{"from":"a","to":"!"},{"from":"s","to":"@"},{"from":"d","to":"#"},{"from":"f","to":"$"},{"from":"g","to":"%"},{"from":"h","to":"^"},{"from":"j","to":"&"},{"from":"k","to":"*"},{"from":"l","to":"("},{"from":"semicolon","to":")"},{"from":"z","to":"{"},{"from":"x","to":"["},{"from":"c","to":"("},{"from":"v","to":"<"},{"from":"b","to":">"},{"from":"n","to":")"},{"from":"m","to":"]"},{"from":"comma","to":"}"},{"from":"period","to":"="},{"from":"slash","to":"+"},{"from":"hyphen","to":"-"},{"from":"equal_sign","to":"_"}]}],"homeRowMods":{"f":"left_shift","d":"left_control","s":"left_option","a":"left_command","j":"right_shift","k":"right_control","l":"right_option","semicolon":"right_command"},"browserCodes":{"Space":"spacebar","Semicolon":"semicolon","Quote":"quote","Comma":"comma","Period":"period","Slash":"slash","Minus":"hyphen","Equal":"equal_sign","BracketLeft":"open_bracket","BracketRight":"close_bracket","Backslash":"backslash","Backquote":"grave_accent_and_tilde","Backspace":"delete_or_backspace","Enter":"return_or_enter","Tab":"tab","CapsLock":"caps_lock","Escape":"escape"}};
+const KEY_NAMES = {"caps_lock":"⇪","escape":"Escape","quote":"'","spacebar":"Space"};
+const MOD_GLYPHS = {"left_command":"⌘","left_control":"⌃","left_option":"⌥","left_shift":"⇧","right_command":"⌘","right_control":"⌃","right_option":"⌥","right_shift":"⇧"};
 const root = document.documentElement
 const board = document.getElementById("board")
 const cards = [...document.querySelectorAll             (".lcard")]
@@ -1151,18 +1133,8 @@ const probe = document.getElementById("probe")
 const mapBody = document.querySelector("#maptable tbody")
 const repEls = [...document.querySelectorAll             (".rep")]
 const practiceNone = document.querySelector(".practice-none")
-const MOD_GLYPH                         = {
-  left_command: "⌘",
-  right_command: "⌘",
-  left_control: "⌃",
-  right_control: "⌃",
-  left_option: "⌥",
-  right_option: "⌥",
-  left_shift: "⇧",
-  right_shift: "⇧",
-}
 const CLAIMED = new Set(DATA.layers.flatMap((l) => [...l.triggerKeys, ...l.mappings.map((m) => m.from)]))
-const PROBE_HINT = '<span class="probe-hint">Point at a key to see what every layer does with it.</span>'
+const PROBE_HINT = probe.innerHTML
 let pinned = "base"
 let preview                = null
 // A sticky chord (leaderMode) stays active after both keys release in real
@@ -1173,7 +1145,6 @@ let probedCode                = null
 
 // Same names the Help card uses, so the strip and the instructions never
 // disagree about what closes a layer.
-const KEY_NAMES                         = { spacebar: "Space", quote: "'", escape: "Escape", caps_lock: "⇪" }
 function glyphFor(code        ) {
   return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
 }
@@ -1194,13 +1165,12 @@ function paint(layerId        , live                              ) {
     slot.textContent = out
     slot.dataset.len = out.length <= 2 ? "short" : out.length <= 5 ? "medium" : "long"
     const mod = DATA.homeRowMods[code]
-    ;(el.querySelector(".mod")               ).textContent = mod ? MOD_GLYPH[mod]           : ""
+    ;(el.querySelector(".mod")               ).textContent = mod ? MOD_GLYPHS[mod]           : ""
     const isTrigger = triggers.has(code)
     const isExit = exits.has(code)
     el.classList.toggle("trigger", isTrigger)
     el.classList.toggle("exit", isExit)
     el.classList.toggle("mapped", Boolean(out))
-    el.classList.toggle("unmapped", Boolean(layer) && !out && !isTrigger && !isExit)
     // On base, shade what any layer claims so the blank caps read as the keys
     // still going spare.
     el.classList.toggle("claimed", !layer && CLAIMED.has(code))
@@ -1210,7 +1180,7 @@ function paint(layerId        , live                              ) {
     else if (out) parts.push(`sends ${out}`)
     else if (layer) parts.push("unmapped here")
     else if (!CLAIMED.has(code)) parts.push("claimed by no layer")
-    if (mod) parts.push(`held, it is ${MOD_GLYPH[mod]}`)
+    if (mod) parts.push(`held, it is ${MOD_GLYPHS[mod]}`)
     el.setAttribute("aria-label", parts.join(", "))
   }
   board.classList.toggle("base", !layer)
@@ -1270,7 +1240,7 @@ function paintProbe(code        ) {
   }
   const mod = DATA.homeRowMods[code]
   const parts = [`<span class="probe-key">${glyphFor(code)}</span>`]
-  if (mod) parts.push(`<span>held: ${MOD_GLYPH[mod]}</span>`)
+  if (mod) parts.push(`<span>held: ${MOD_GLYPHS[mod]}</span>`)
   parts.push(
     '<ul class="probe-list">'
       + (claims.length

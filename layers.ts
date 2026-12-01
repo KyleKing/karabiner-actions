@@ -95,7 +95,7 @@ const SHIFTED: Record<string, string> = {
   quote: '"',
 }
 
-const MOD_GLYPHS: Record<string, string> = {
+export const MOD_GLYPHS: Record<string, string> = {
   left_command: "⌘",
   left_control: "⌃",
   left_option: "⌥",
@@ -275,7 +275,7 @@ export function findConflicts(
     }
 
     const shadowed = layer.mappings.filter((m) => homeRowMods[m.from])
-    if (shadowed.length > 0 && layer.mappings.length > 0) {
+    if (shadowed.length > 0) {
       const keys = shadowed.map((m) => m.from).join(", ")
       conflicts.push({
         layer: layer.description,

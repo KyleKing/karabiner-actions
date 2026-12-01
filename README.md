@@ -1,84 +1,35 @@
 # Karabiner Actions
 
-Home Row Mods (HRM) are adapted from: <https://github.com/Erlendms/karabiner-actions>. Implemented as GACS, but easily configurable for other orders
+A [Karabiner-Elements](https://karabiner-elements.pqrs.org) config written in TypeScript with home row mods, spacebar layers, and a generated keyboard diagram. [config.ts](./config.ts) holds the mappings and timing, with the constraints on changing them.
 
-The layers were inspired by: <https://getreuer.info/posts/keyboards/symbol-layer/index.html#a-reasonable-default>
+## Quick start
 
-Keyboard practice is with <https://monkeytype.com> using _Quote_ and _Python_ to practice with symbols
-
-## Research: chord ergonomics and timing
-
-The `duoLayer` triggers require spacebar-then-letter within a tight window, which
-is a genuine rolling chord rather than a hold-then-tap. A few sources on the
-tradeoff between window size (false triggers vs. missed triggers) and on
-alternative activation patterns:
-
-- [Combos | QMK Firmware](https://docs.qmk.fm/features/combo) sets `COMBO_TERM`
-  to 50ms by default and recommends "set `COMBO_TERM` as low as possible while
-  still allowing consistent activation" — the window should shrink toward the
-  false-trigger boundary, not grow toward comfort.
-- [`from.simultaneous_options` | Karabiner-Elements](https://karabiner-elements.pqrs.org/docs/json/complex-modifications-manipulator-definition/from/simultaneous-options/)
-  documents Karabiner's own default for `basic.simultaneous_threshold_milliseconds`
-  as 50ms. `DUO_THRESHOLD` in `config.ts` sets this project's window.
-- [Key rollover](https://en.wikipedia.org/wiki/Key_rollover) covers why fast
-  typing can misfire nested-key combos, and why the standard mitigation is
-  dropping the offending combo rather than widening its term.
-- [A reasonable default](https://getreuer.info/posts/keyboards/symbol-layer/index.html#a-reasonable-default)
-  doesn't cover activation timing directly; its own example (ShelZuuz's layout)
-  uses "layer-tap keys on the base layer, placed symmetrically on the home row
-  ring finger keys" — a hold-based dual-role key, not a two-key chord race.
-  That's the pattern to reach for if raising the threshold stops being enough:
-  make the trigger letter itself dual-role (tap for the letter, hold for the
-  layer), which removes the spacebar synchronization entirely instead of
-  loosening it.
-
-## Quick Start
+`pnpm build` overwrites the rules in the `Default profile` of your live Karabiner-Elements config.
 
 ```sh
-# Install Node, pnpm, and the linters
 mise install
-
-# Install dependencies
 pnpm install
-
-# Install git hooks
-hk install --mise
-
-# Apply changes from config
 pnpm build
-
-# Regenerate the keyboard diagram at docs/keyboard.html
-pnpm run docs
-
-# Check the config for layer conflicts
-pnpm test
 ```
+
+[CONTRIBUTING.md](./CONTRIBUTING.md) covers checks and tooling.
 
 ## Features
 
-### Active Layers
+| Layer             | Open with             | Closes when                       |
+| ----------------- | --------------------- | --------------------------------- |
+| Navigation        | hold `Space` then `G` | you release the chord             |
+| Numpad            | `Space` then `N`      | you press `Escape` or `Caps Lock` |
+| Number and symbol | `Space` then `V`      | you press `Escape` or `Caps Lock` |
+| Media and system  | hold `'`              | you release `'`                   |
 
-Most layers trigger on spacebar first, then the layer key, within a 60ms window:
+- Home row mods use GACS order (`A S D F` are ⌘ ⌥ ⌃ ⇧, mirrored on `J K L ;`). Tap for the letter, hold for the modifier
+- Tapping `'` still types an apostrophe
+- `Caps Lock` sends `Escape`, and pressing `F` and `J` together turns on Caps Lock
 
-- **Navigation Layer** (`Space → G`): Vim-style HJKL navigation, page up/down, home/end, word jumping
-- **Numpad** (`Space → N`): Right-hand numpad layout for data entry
-- **Number & Symbols** (`Space → V`): Number row on QWERTY, shifted symbols on the home row
+## Keyboard diagram
 
-Navigation stays active while you hold the chord. Numpad and Number & Symbols are sticky: chord once, type, then press Escape or Caps Lock to close.
-
-**Media Controls** (`hold '`) is the exception: it's a mod-tap, not a spacebar chord. Hold `'` alone past the hold threshold to activate it, tap `'` alone to type an apostrophe. No synchronization with spacebar is needed, which is easier to land reliably than a chord (see the research section above).
-
-Two constraints keep the chord layers from interfering with typing. Triggers avoid the home row mod keys (`a s d f j k l ;`), because a layer's trigger manipulator is matched before the Home Row Mods rule and would shadow that modifier. And the trigger window tracks `basic.simultaneous_threshold_milliseconds` rather than karabiner.ts's 200ms default, since every spacebar duoLayer withholds the spacebar keypress until that window closes.
-
-### Home Row Mods (GACS Layout)
-
-- **Left Hand**: A (⌘), S (⌥), D (⌃), F (⇧)
-- **Right Hand**: J (⇧), K (⌃), L (⌥), ; (⌘)
-- Tap for letter, hold for modifier
-
-### Other Features
-
-- **Caps Lock → Escape** (tap) | **Both Shifts → Caps Lock** (press together: `F` + `J`)
+Open [docs/keyboard.html](./docs/keyboard.html) in a browser. `pnpm run docs` generates it from the compiled Karabiner rules. It shows each layer, offers practice drills, and reports rule conflicts such as a layer trigger on a home row mod key.
 
 ## Karabiner-Elements 17.0.0 workaround
 
@@ -101,21 +52,20 @@ Remove the workaround once a Karabiner-Elements release fixes #4633:
    `jk`. Each attempt should type both letters once. If any letter doubles,
    restore the workaround
 
-## Documentation
+## Research: chord ergonomics and timing
 
-`pnpm run docs` writes [docs/keyboard.html](./docs/keyboard.html), a keyboard diagram built by reading the compiled Karabiner rules rather than a hand-maintained copy of them, so it cannot drift from the config. Open it directly in a browser.
+A spacebar layer is a rolling chord, so its window trades false triggers against missed ones.
 
-Click a tab to pin a layer, or hold the real chord (spacebar, then the trigger key) and the diagram follows along. Home row mods stay badged on every layer.
+- [QMK combos](https://docs.qmk.fm/features/combo) default `COMBO_TERM` to 50ms and recommend "set `COMBO_TERM` as low as possible while still allowing consistent activation"
+- Karabiner-Elements [`simultaneous_options`](https://karabiner-elements.pqrs.org/docs/json/complex-modifications-manipulator-definition/from/simultaneous-options/) documents a default `basic.simultaneous_threshold_milliseconds` of 50ms. `DUO_THRESHOLD` in `config.ts` sets this project's window
+- [Key rollover](https://en.wikipedia.org/wiki/Key_rollover) covers why fast typing can misfire nested-key combos, and why the usual fix is to drop the combo instead of widening its window
+- [A reasonable default](https://getreuer.info/posts/keyboards/symbol-layer/index.html#a-reasonable-default) doesn't cover activation timing. Its example (ShelZuuz's layout) uses "layer-tap keys on the base layer, placed symmetrically on the home row ring finger keys". Try that pattern if a wider window stops helping: a dual-role trigger (tap for the character, hold for the layer, as the media layer does) removes the spacebar timing altogether
 
-The page also reports conflicts that Karabiner itself will not warn about: a trigger sitting on a home row mod key, a non-strict `key_down_order`, a trigger window wider than the profile threshold, and two layers claiming the same chord. `pnpm test` asserts the same rules, so CI fails rather than shipping a config that breaks typing.
+## Credits
 
-### Layout
-
-- `config.ts` — the rules and profile parameters, imported by everything else
-- `my-index.ts` — writes the profile (`pnpm build`)
-- `layers.ts` — reads the compiled rules back out and finds conflicts
-- `generate-docs.ts` / `keyboard-layout.ts` — render the diagram
-- `page/` — the page's CSS, embedded fonts, and browser code, which the generator inlines
+- Home row mods are adapted from [Erlendms/karabiner-actions](https://github.com/Erlendms/karabiner-actions)
+- The layers were inspired by [getreuer's symbol layer guide](https://getreuer.info/posts/keyboards/symbol-layer/index.html#a-reasonable-default)
+- Practice typing with [Monkeytype](https://monkeytype.com), using _Quote_, and _Python_ for symbols
 
 ## License
 

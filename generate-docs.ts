@@ -1,17 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { parameters } from "./config.ts";
-import { SILKSCREEN_BOLD, SILKSCREEN_REGULAR } from "./fonts.ts";
-import { BROWSER_CODE_TO_KEY, KEYBOARD_LAYOUT } from "./keyboard-layout.ts";
-import {
-  type Conflict,
-  extractHomeRowMods,
-  extractLayers,
-  findConflicts,
-  type Layer,
-} from "./layers.ts";
+import { mkdirSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
+import { parameters } from "./config.ts"
+import { SILKSCREEN_BOLD, SILKSCREEN_REGULAR } from "./fonts.ts"
+import { BROWSER_CODE_TO_KEY, KEYBOARD_LAYOUT } from "./keyboard-layout.ts"
+import { type Conflict, extractHomeRowMods, extractLayers, findConflicts, type Layer } from "./layers.ts"
 
-const OUT = "docs/keyboard.html";
+const OUT = "docs/keyboard.html"
 
 // Real words picked to maximize the chance of exposing a false trigger:
 // chord layers key off the last letter (a word starting with it, after a
@@ -22,15 +16,15 @@ const CHORD_RISK_WORDS: Record<string, string[]> = {
   g: ["give", "get"],
   n: ["next", "note"],
   v: ["very", "voice"],
-};
+}
 const MOD_TAP_RISK_WORDS: Record<string, string[]> = {
   quote: ["i'll", "we'll"],
-};
+}
 
 function riskWords(layer: Layer): string[] {
   return layer.kind === "chord"
     ? (CHORD_RISK_WORDS[layer.triggerKeys.at(-1) ?? ""] ?? [])
-    : (MOD_TAP_RISK_WORDS[layer.triggerKeys[0] ?? ""] ?? []);
+    : (MOD_TAP_RISK_WORDS[layer.triggerKeys[0] ?? ""] ?? [])
 }
 
 // "Space" spelled out, not ␣: at body sizes the open-box glyph reads as an
@@ -40,31 +34,31 @@ const TRIGGER_GLYPHS: Record<string, string> = {
   escape: "Escape",
   quote: "'",
   spacebar: "Space",
-};
-const triggerGlyph = (key: string) => TRIGGER_GLYPHS[key] ?? key.toUpperCase();
+}
+const triggerGlyph = (key: string) => TRIGGER_GLYPHS[key] ?? key.toUpperCase()
 
 // Hold, sticky, and mod-tap are three different gestures. The badge names the
 // kind and the state strip names what the layer is doing right now, so the two
 // never repeat a word.
 function layerKind(layer: Layer): "hold" | "sticky" | "modtap" {
-  if (layer.kind === "modTap") return "modtap";
-  return layer.sticky ? "sticky" : "hold";
+  if (layer.kind === "modTap") return "modtap"
+  return layer.sticky ? "sticky" : "hold"
 }
 
 // Read off the rules rather than restated, so renaming the escape hatch in
 // config.ts cannot leave the instructions lying.
 function stickyExits(layers: Layer[]): string {
-  const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(triggerGlyph);
-  if (keys.length === 0) return "Nothing";
-  if (keys.length === 1) return keys[0] as string;
-  return `${keys.slice(0, -1).join(", ")} or ${keys.at(-1)}`;
+  const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(triggerGlyph)
+  if (keys.length === 0) return "Nothing"
+  if (keys.length === 1) return keys[0] as string
+  return `${keys.slice(0, -1).join(", ")} or ${keys.at(-1)}`
 }
 
 const KIND_LABEL: Record<string, string> = {
   hold: "hold",
   sticky: "sticky",
   modtap: "mod-tap",
-};
+}
 
 const escapeHtml = (s: string) =>
   s.replace(
@@ -77,59 +71,60 @@ const escapeHtml = (s: string) =>
         '"': "&quot;",
         "'": "&#39;",
       })[c] as string,
-  );
+  )
 
 function renderConflicts(conflicts: Conflict[]): string {
-  const errors = conflicts.filter((c) => c.severity === "error");
+  const errors = conflicts.filter((c) => c.severity === "error")
   if (conflicts.length === 0) {
     return `<section class="card" id="conflicts" aria-labelledby="conflicts-h">
       <h2 class="card-title" id="conflicts-h">Conflicts</h2>
       <p class="card-body">None. Every trigger clears the home row mods, the profile threshold, and the other layers.</p>
-    </section>`;
+    </section>`
   }
   const items = conflicts
     .map(
       (c) =>
-        `<li><b>${escapeHtml(c.layer)}</b><span class="tag tag-${c.severity}">${c.severity === "error" ? "breaks typing" : "ordering"}</span><span class="conflict-msg">${escapeHtml(c.message)}</span></li>`,
+        `<li><b>${escapeHtml(c.layer)}</b><span class="tag tag-${c.severity}">${
+          c.severity === "error" ? "breaks typing" : "ordering"
+        }</span><span class="conflict-msg">${escapeHtml(c.message)}</span></li>`,
     )
-    .join("");
+    .join("")
   const heading = errors.length
     ? `${errors.length} conflict${errors.length === 1 ? "" : "s"} that will affect typing`
-    : `${conflicts.length} rule${conflicts.length === 1 ? "" : "s"} depend on ordering`;
+    : `${conflicts.length} rule${conflicts.length === 1 ? "" : "s"} depend on ordering`
   const lede = errors.length
     ? "Fix these before rebuilding the profile."
-    : "No conflicts. These layers work only because their rules sit before the mods rule. Do not reorder them.";
+    : "No conflicts. These layers work only because their rules sit before the mods rule. Do not reorder them."
   return `<section class="card" id="conflicts" aria-labelledby="conflicts-h">
       <h2 class="card-title" id="conflicts-h">${escapeHtml(heading)}</h2>
       <p class="card-body">${escapeHtml(lede)}</p>
       <ul class="conflicts">${items}</ul>
-    </section>`;
+    </section>`
 }
 
 function renderPractice(layers: Layer[]): string {
   const rows = layers
     .map((l) => {
-      const words = riskWords(l);
-      const kind = layerKind(l);
-      const trigger = triggerGlyph(l.triggerKeys[0] ?? "");
-      const second = l.triggerKeys[1] ? triggerGlyph(l.triggerKeys[1]) : "";
-      const target =
-        l.kind === "chord"
-          ? `${trigger} then ${second} within ${l.threshold}ms`
-          : `hold ${trigger} past ${l.threshold}ms`;
+      const words = riskWords(l)
+      const kind = layerKind(l)
+      const trigger = triggerGlyph(l.triggerKeys[0] ?? "")
+      const second = l.triggerKeys[1] ? triggerGlyph(l.triggerKeys[1]) : ""
+      const target = l.kind === "chord"
+        ? `${trigger} then ${second} within ${l.threshold}ms`
+        : `hold ${trigger} past ${l.threshold}ms`
       const inputs = words
         .map((w) => {
-          const id = `t-${l.id}-${w.replace(/\W/g, "")}`;
+          const id = `t-${l.id}-${w.replace(/\W/g, "")}`
           return `<span class="test-row">
             <label class="test-word" for="${id}">${escapeHtml(l.kind === "chord" ? `Space then ${w}` : w)}</label>
             <input class="test-input" id="${id}" type="text" data-word="${w}" data-layer="${l.id}" data-kind="${l.kind}" data-threshold="${l.threshold}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
             <span class="test-status" role="status"></span>
-          </span>`;
+          </span>`
         })
-        .join("");
+        .join("")
       const wordBlock = inputs
         ? `<div class="drill"><div class="practice-words">${inputs}</div></div>`
-        : "";
+        : ""
       return `<div class="rep" data-layer="${l.id}" data-threshold="${l.threshold}">
         <div class="rep-head">
           <b class="rep-name">${escapeHtml(l.description)}</b>
@@ -143,63 +138,68 @@ function renderPractice(layers: Layer[]): string {
         </div>
         <p class="verdict" role="status">No reps yet.</p>
         ${wordBlock}
-      </div>`;
+      </div>`
     })
-    .join("");
+    .join("")
   return `<section class="card" id="practice" aria-labelledby="practice-h">
     <h2 class="card-title" id="practice-h">Practice</h2>
     <p class="card-body">A rep is the whole gesture: open the layer, then hit the key it cues. Newest attempt solid, older ones stepping back. Type the words at normal speed. A mismatch means the layer fired mid-word. Reps reset on reload.</p>
     <p class="practice-none">Pick a layer above and its drill appears here.</p>
     ${rows}
-  </section>`;
+  </section>`
 }
 
 function renderKeyboard(): string {
   const rows = KEYBOARD_LAYOUT.map((row) => {
     const caps = row
       .map((cap) => {
-        const style = cap.width ? ` style="flex:${cap.width}"` : "";
+        const style = cap.width ? ` style="flex:${cap.width}"` : ""
         return `<div class="key" data-code="${cap.code}"${style} role="img">
           <span class="legend">${escapeHtml(cap.label)}</span>
           <span class="mod"></span>
           <span class="out"></span>
-        </div>`;
+        </div>`
       })
-      .join("");
-    return `<div class="krow">${caps}</div>`;
-  }).join("");
-  return `<div class="board" id="board">${rows}</div>`;
+      .join("")
+    return `<div class="krow">${caps}</div>`
+  }).join("")
+  return `<div class="board" id="board">${rows}</div>`
 }
 
 function buildPage(): string {
-  const layers = extractLayers();
-  const homeRowMods = extractHomeRowMods();
-  const conflicts = findConflicts(layers, homeRowMods);
-  const profileThreshold = parameters["basic.simultaneous_threshold_milliseconds"];
+  const layers = extractLayers()
+  const homeRowMods = extractHomeRowMods()
+  const conflicts = findConflicts(layers, homeRowMods)
+  const profileThreshold = parameters["basic.simultaneous_threshold_milliseconds"]
 
   const data = {
     layers,
     homeRowMods,
     browserCodes: BROWSER_CODE_TO_KEY,
-  };
+  }
 
   const cards = [
     `<button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button>`,
     ...layers.map((l) => {
-      const kind = layerKind(l);
-      const chord =
-        l.kind === "chord"
-          ? l.triggerKeys.map(triggerGlyph).join(" then ")
-          : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`;
-      return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${l.id}"><span class="lcard-name">${escapeHtml(l.description)}</span><span class="lcard-chord">${chord}</span><span class="badge badge-${kind}">${KIND_LABEL[kind]}</span></button>`;
+      const kind = layerKind(l)
+      const chord = l.kind === "chord"
+        ? l.triggerKeys.map(triggerGlyph).join(" then ")
+        : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`
+      return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${l.id}"><span class="lcard-name">${
+        escapeHtml(l.description)
+      }</span><span class="lcard-chord">${chord}</span><span class="badge badge-${kind}">${
+        KIND_LABEL[kind]
+      }</span></button>`
     }),
-  ].join("");
+  ].join("")
 
   const howto = `<ol class="howto">
       <li><b>Hold chord.</b> Hold Space, then within ${profileThreshold}ms hold the trigger key. The layer lives only while both stay down. Release either to close it.</li>
-      <li><b>Sticky chord.</b> Hold Space, then within ${profileThreshold}ms press the trigger. Release both and the layer stays on, so you can tap mapped keys freely. ${escapeHtml(stickyExits(layers))} closes it.</li>
+      <li><b>Sticky chord.</b> Hold Space, then within ${profileThreshold}ms press the trigger. Release both and the layer stays on, so you can tap mapped keys freely. ${
+        escapeHtml(stickyExits(layers))
+      } closes it.</li>
       <li><b>Mod-tap.</b> Hold the trigger alone past its hold threshold. Tapping it quickly still types the character. The layer lives while the key stays down.</li>
-    </ol>`;
+    </ol>`
 
   return `<meta charset="utf-8">
 <!--
@@ -998,10 +998,10 @@ for (const input of document.querySelectorAll(".test-input")) {
 document.getElementById("help").open = false;
 paint(pinned, null);
 </script>
-`;
+`
 }
 
-const html = buildPage();
-mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, html);
-console.log(`Wrote ${OUT}`);
+const html = buildPage()
+mkdirSync(dirname(OUT), { recursive: true })
+writeFileSync(OUT, html)
+console.log(`Wrote ${OUT}`)

@@ -125,6 +125,7 @@ Density is high and deliberate. The reader wrote the config and comes back to ch
 What the page refuses is the keymap-viewer look it would otherwise inherit: rounded caps, a blue accent, colored layer chips, and a wall of how-to stacked above the diagram. It also refuses grey. There is no third value anywhere in the stylesheet, so a "muted" state has to be expressed as a smaller size, a hairline instead of a rule, or a dither instead of a solid.
 
 **Key Characteristics:**
+
 - Exactly two color values, `--paper` and `--ink`, swapped for dark mode
 - Zero radius, zero blur, zero opacity, zero transition
 - 2px structural rules and 1px interior hairlines, nothing between
@@ -137,9 +138,11 @@ What the page refuses is the keymap-viewer look it would otherwise inherit: roun
 A one-bit palette: two literal values and the inversion between them.
 
 ### Primary
+
 - **Ink** (`{colors.ink}`): every rule, every glyph, every fill. Also the background of anything currently active: the selected layer card, a trigger keycap, the live state pill, a hovered menu item, an error tag, and the skip link.
 
 ### Neutral
+
 - **Paper** (`{colors.paper}`): the page, every card and keycap at rest, and the foreground color of anything drawn on ink.
 
 Dark mode is inversion rather than a second palette. `prefers-color-scheme: dark` swaps the two custom properties, and a `data-invert` attribute on `:root` overrides the media query in either direction from the Invert button in the menu bar. Nothing else in the stylesheet knows which mode it is in, because every rule is written against the tokens.
@@ -168,11 +171,13 @@ The four density steps that stand in for a palette are gradients, not colors, so
 Two faces, declared as custom properties on `:root` in the generator. No literal `font-size` appears anywhere else in the stylesheet; a new literal is drift, not a decision. Nothing on the page renders below 11px.
 
 Silkscreen is **chrome only** — three sizes, all of them furniture:
+
 - **Display** (1.05rem, `--t-display`): the page title, once.
 - **Title** (0.8rem, `--t-title`): card headings and the Help summary.
 - **Menu** (0.7rem, 0.02em tracking, `--t-menu`): the menu bar, the skip link, the Invert button.
 
 The body face carries everything a reader has to parse:
+
 - **Body** (15px/1.55): running prose. Measures capped 68ch–76ch.
 - **Large** (0.9rem, `--t-lg`): layer names, practice row names, conflict layer names — anything naming a thing from `config.ts`.
 - **Small** (0.85rem, `--t-sm`): card bodies, cues, verdicts, how-to items, tables, probe text, inputs, base-layer keycap legends.
@@ -215,6 +220,7 @@ Below the board, sections are cards separated by 3rem. Internal card padding is 
 Depth is drawn, not simulated. Every shadow in the stylesheet is a hard offset copy of the ink outline with zero blur and zero spread softening, so the page still reads correctly after inversion and prints as line art. Nothing raises on hover; things move instead, and the shadow shortens by exactly the distance moved so the object appears to slide toward the page.
 
 ### Shadow Vocabulary
+
 - **Card lift** (`box-shadow: 3px 3px 0 var(--ink)`): layer cards at rest.
 - **Card press** (`box-shadow: 2px 2px 0 var(--ink)` with `transform: translate(1px, 1px)`): layer card hover. The selected card drops the shadow entirely and translates the full 3px, so it is flush against the page.
 - **Panel lift** (`box-shadow: 4px 4px 0 var(--ink)`): the Practice, Conflicts, and Help cards.
@@ -242,34 +248,43 @@ Fills are dither patterns rather than tints, all built on a 3px grid so they rea
 ## Components
 
 ### Layer Cards (the tab strip)
+
 The index of the stack. A left-aligned button carrying the layer name in the body face at 0.82rem bold, its chord in the body face at 0.76rem, and a kind badge. Outlined 2px with a 3px offset shadow; hover slides it 1px into a 2px shadow; the selected card inverts to solid ink, drops its shadow, and translates the full 3px so it sits flat. Focus is a dashed 2px outline at 3px offset. The row is a real `tablist`: arrow keys move and select. When a card is selected, its badge border flips to paper so the outline survives the inversion.
 
 ### Badges and Tags
+
 Outlined chips in Silkscreen at 0.55rem with 0.04em tracking, 1px border, `0.1rem 0.32rem` padding. Kind badges (hold, sticky, mod-tap) are always outline-only and never take a fill, by the Three-Fill Legend Rule. Severity tags are the one chip that fills: an error tag inverts to solid ink, a warning tag stays outlined.
 
 ### Cards
+
 2px ink outline, paper ground, 4px offset shadow, 2rem above. The title is Silkscreen 0.8rem; the body is the body face at 0.85rem capped at 68ch. The Help card is a `details` whose summary spans the full card padding and carries a `▶`/`▼` prefix instead of a disclosure marker; focus inverts the whole summary bar.
 
 ### Inputs
+
 2px ink border, paper ground, square corners, `0.15rem 0.35rem` padding, 6.5rem wide, body face at 0.85rem. Focus removes the UA outline and switches the border to dashed. The status line beside each input is body face at 0.78rem with a reserved 1.2em min-height so a verdict appearing does not shift the row.
 
 ### Navigation (the menu bar)
+
 Sticky, full-bleed, paper ground, 2px bottom rule, Silkscreen 0.7rem with 0.02em tracking. It opens with a stack mark (a 12x10 outlined rectangle with a second outlined rectangle offset up and right, the deck edge in miniature) and the word Karabiner in bold. Section links are plain text; hover and focus both invert to solid ink with the UA outline suppressed. The Invert toggle is pushed to the far right by `margin-left: auto`, separated by a 2px left rule, and inverts on hover the same way.
 
 ### The Board (signature)
-A fixed-height (54px) grid of outlined caps. Each cap carries three slots: a printed legend in Silkscreen 0.5rem in the top-left corner, a home row mod glyph in the body face 0.72rem bold in the top-right corner, and the layer output centered in body face 1.05rem bold. Output type steps down to 0.8rem at 3–5 characters and 0.6rem beyond that so long action names fit the cap. On the base layer the printed legend leaves the corner for the center of the cap at 0.8rem, because on base the printed letter *is* the content.
+
+A fixed-height (54px) grid of outlined caps. Each cap carries three slots: a printed legend in Silkscreen 0.5rem in the top-left corner, a home row mod glyph in the body face 0.72rem bold in the top-right corner, and the layer output centered in body face 1.05rem bold. Output type steps down to 0.8rem at 3–5 characters and 0.6rem beyond that so long action names fit the cap. On the base layer the printed legend leaves the corner for the center of the cap at 0.8rem, because on base the printed letter _is_ the content.
 
 Cap states: mapped takes the ink dot dither; trigger inverts to solid ink; a key held right now takes the inset 3px ring; the probed key takes a dashed outline inset 6px. Unmapped caps stay bare paper and fully legible, because an unclaimed key is what you are hunting for when you add a mapping.
 
 ### The Probe (signature)
+
 A strip welded to the bottom edge of the board wrapper. Hovering any cap lists what every layer does with that key, one row per claiming layer, plus an outlined count of how many layers leave it free. The layer name is 0.78rem and its output is bold at body size: rank inside the row is carried by size, since there is no lighter ink to spend.
 
 ### The Practice Scale (signature)
+
 A 48px outlined track with a dashed vertical threshold line labelled in Silkscreen 0.5rem, and a tick row underneath. Each attempt lands as a 6px outlined mark positioned by time and clamped between 1% and 99% so an extreme attempt still renders as a whole bar. The four marks step down the density ladder and the height ladder together: newest is solid ink at 100% height, then ink-with-paper-dither at 72%, then paper-with-ink-dither at 50%, then bare paper at 32%. Age is legible twice, by fill and by height, which is what lets a one-bit page carry a four-step series at all.
 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** write every new rule against `var(--paper)` and `var(--ink)` so it inverts for free.
 - **Do** express secondary rank with a smaller size, a 1px hairline instead of a 2px rule, or a lighter dither step.
 - **Do** use Silkscreen for words the page owns and the body face for anything read out of `config.ts`.
@@ -278,6 +293,7 @@ A 48px outlined track with a dashed vertical threshold line labelled in Silkscre
 - **Do** derive every displayed fact from the compiled rules; a hardcoded threshold, exit key, or layer count is a defect, and the visual system assumes counts can change (cards wrap, the board scrolls).
 
 ### Don't:
+
 - **Don't** introduce a third color value, a grey, a tint, or any use of `opacity` or alpha.
 - **Don't** replace the literal `#fff` / `#000` token values; the Invert button string-compares the computed `--paper`.
 - **Don't** build a second swatch legend on empty / dot-dither / solid ink. Those three fills mean free, mapped, and trigger, and nothing else on the page may re-teach them.

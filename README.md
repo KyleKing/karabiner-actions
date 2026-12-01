@@ -4,7 +4,7 @@ Home Row Mods (HRM) are adapted from: <https://github.com/Erlendms/karabiner-act
 
 The layers were inspired by: <https://getreuer.info/posts/keyboards/symbol-layer/index.html#a-reasonable-default>
 
-Keyboard practice is with <https://monkeytype.com> using *Quote* and *Python* to practice with symbols
+Keyboard practice is with <https://monkeytype.com> using _Quote_ and _Python_ to practice with symbols
 
 ## Research: chord ergonomics and timing
 

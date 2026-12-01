@@ -9,35 +9,35 @@ import {
   toKey,
   toSetVar,
   withModifier,
-} from "karabiner.ts";
+} from "karabiner.ts"
 
-const L_GUI = "a";
-const L_ALT = "s";
-const L_CTRL = "d";
-const L_SHIFT = "f";
+const L_GUI = "a"
+const L_ALT = "s"
+const L_CTRL = "d"
+const L_SHIFT = "f"
 
-const R_SHIFT = "j";
-const R_CTRL = "k";
-const R_ALT = "l";
-const R_GUI = ";";
+const R_SHIFT = "j"
+const R_CTRL = "k"
+const R_ALT = "l"
+const R_GUI = ";"
 
 // A trigger on a home row mod key shadows that modifier, because layers match first.
 // A duoLayer trigger should also rarely start a word, since it follows spacebar.
-const NAV_LAYER = "g";
-const MEDIA_LAYER = "quote";
-const NUMPAD_LAYER = "n";
-const SYMBOL_LAYER = "v";
+const NAV_LAYER = "g"
+const MEDIA_LAYER = "quote"
+const NUMPAD_LAYER = "n"
+const SYMBOL_LAYER = "v"
 
 // Delays every spacebar press, and must match basic.simultaneous_threshold_milliseconds.
 // Wider windows risk reading "space, letter" prose as a chord.
-const DUO_THRESHOLD = 60;
+const DUO_THRESHOLD = 60
 
 // Only spacebar-first opens a layer, so a word ending in a trigger letter
 // followed by a space still types normally.
-const DUO_OPTIONS = { key_down_order: "strict" } as const;
+const DUO_OPTIONS = { key_down_order: "strict" } as const
 
 // Applies only to the media mod-tap, not to the home row mods
-const MOD_TAP_HOLD_THRESHOLD = 250;
+const MOD_TAP_HOLD_THRESHOLD = 250
 
 const HOME_ROW_MODS = {
   [L_GUI]: "left_command",
@@ -48,21 +48,21 @@ const HOME_ROW_MODS = {
   [R_CTRL]: "right_control",
   [R_ALT]: "right_option",
   [R_GUI]: "right_command",
-} as const;
+} as const
 
-const LEFT_HAND = [L_SHIFT, L_CTRL, L_ALT, L_GUI] as const;
-const RIGHT_HAND = [R_SHIFT, R_CTRL, R_ALT, R_GUI] as const;
+const LEFT_HAND = [L_SHIFT, L_CTRL, L_ALT, L_GUI] as const
+const RIGHT_HAND = [R_SHIFT, R_CTRL, R_ALT, R_GUI] as const
 
 // A tap-hold key cancels an earlier key's to_if_alone only if it emits an event.
 // Remove once https://github.com/pqrs-org/Karabiner-Elements/issues/4633 is fixed.
-const ROLLOVER_FIX = toSetVar("rollover_fix", 1);
+const ROLLOVER_FIX = toSetVar("rollover_fix", 1)
 
-type ModKey = keyof typeof HOME_ROW_MODS;
-type Hand = readonly [shift: ModKey, ctrl: ModKey, alt: ModKey, gui: ModKey];
+type ModKey = keyof typeof HOME_ROW_MODS
+type Hand = readonly [shift: ModKey, ctrl: ModKey, alt: ModKey, gui: ModKey]
 
 // Strict order, so a tapped chord types its letters in the order pressed
 function chord(keys: ModKey[]) {
-  const [first, ...rest] = keys as [ModKey, ...ModKey[]];
+  const [first, ...rest] = keys as [ModKey, ...ModKey[]]
   return keys
     .reduce<ReturnType<typeof mapSimultaneous>>(
       (manipulator, key) => manipulator.toIfAlone(key, {}, { halt: true }),
@@ -77,17 +77,17 @@ function chord(keys: ModKey[]) {
       rest.map((key) => HOME_ROW_MODS[key]),
       { halt: true },
     )
-    .to(ROLLOVER_FIX);
+    .to(ROLLOVER_FIX)
 }
 
 function orderings(keys: readonly ModKey[], size: number): ModKey[][] {
-  if (size === 0) return [[]];
+  if (size === 0) return [[]]
   return keys.flatMap((key): ModKey[][] =>
     orderings(
       keys.filter((other) => other !== key),
       size - 1,
-    ).map((rest) => [key, ...rest]),
-  );
+    ).map((rest) => [key, ...rest])
+  )
 }
 
 function modTap(key: ModKey) {
@@ -95,7 +95,7 @@ function modTap(key: ModKey) {
     .toIfAlone(key, {}, { halt: true })
     .toDelayedAction(toKey("vk_none"), toKey(key))
     .toIfHeldDown(HOME_ROW_MODS[key], {}, { halt: true })
-    .to(ROLLOVER_FIX);
+    .to(ROLLOVER_FIX)
 }
 
 // Larger chords come first, and single keys last, because the first match wins
@@ -103,7 +103,7 @@ function homeRowMods(hand: Hand) {
   return [
     ...[4, 3, 2].flatMap((size) => orderings(hand, size).map(chord)),
     ...hand.map((key) => modTap(key)),
-  ];
+  ]
 }
 
 export const rules = [
@@ -251,11 +251,11 @@ export const rules = [
   rule(
     `Home Row Mods (GUI: ${L_GUI}, Ctrl: ${L_CTRL}, Alt: ${L_ALT}, Shift: ${L_SHIFT})`,
   ).manipulators([...homeRowMods(LEFT_HAND), ...homeRowMods(RIGHT_HAND)]),
-];
+]
 
 export const parameters = {
   "basic.to_if_alone_timeout_milliseconds": 300, // Default 1000
   "basic.to_if_held_down_threshold_milliseconds": 200, // Default 500
   "basic.to_delayed_action_delay_milliseconds": 200, // Default 500
   "basic.simultaneous_threshold_milliseconds": 60, // Default 50
-};
+}

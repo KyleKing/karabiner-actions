@@ -3,6 +3,16 @@
   "version": "0.0.1",
   "private": true,
   "description": "Generate Karabiner JSON",
+  "homepage": "https://github.com/KyleKing/karabiner-actions#readme",
+  "bugs": {
+    "url": "https://github.com/KyleKing/karabiner-actions/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KyleKing/karabiner-actions.git"
+  },
+  "license": "MIT",
+  "author": "Kyle King",
   "scripts": {
     "build": "tsx my-index.ts",
     "check": "tsc --noEmit && biome check .",
@@ -11,16 +21,6 @@
     "fmt:check": "dprint check",
     "test": "node --import tsx --test \"*.test.ts\""
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/KyleKing/karabiner-actions.git"
-  },
-  "author": "Kyle King",
-  "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/KyleKing/karabiner-actions/issues"
-  },
-  "homepage": "https://github.com/KyleKing/karabiner-actions#readme",
   "dependencies": {
     "karabiner.ts": "^1.38.0"
   },

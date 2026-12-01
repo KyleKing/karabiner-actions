@@ -1,8 +1,8 @@
 export type KeyCap = {
-  code: string;
-  label: string;
-  width?: number;
-};
+  code: string
+  label: string
+  width?: number
+}
 
 // ANSI 60%. `code` must match the key_code karabiner.ts emits, since the
 // rendered layers are keyed off it.
@@ -76,7 +76,7 @@ export const KEYBOARD_LAYOUT: KeyCap[][] = [
     { code: "right_command", label: "⌘", width: 1.25 },
     { code: "right_option", label: "⌥", width: 1.25 },
   ],
-];
+]
 
 // Browser KeyboardEvent.code values that map onto karabiner key_codes, so the
 // page can follow along when the real chord is pressed.
@@ -98,4 +98,4 @@ export const BROWSER_CODE_TO_KEY: Record<string, string> = {
   Tab: "tab",
   CapsLock: "caps_lock",
   Escape: "escape",
-};
+}

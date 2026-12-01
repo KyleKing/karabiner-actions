@@ -1,0 +1,85 @@
+// Version literals this repo pins outside pnpm. A site matching other than `expect` times fails the run.
+
+amends "package://github.com/kyleking/doneram/releases/download/v0.6.1/doneram@0.6.1#/Config.pkl"
+import "package://github.com/kyleking/doneram/releases/download/v0.6.1/doneram@0.6.1#/Config.pkl"
+
+local ciYml = ".github/workflows/ci.yml"
+local freshnessYml = ".github/workflows/freshness.yml"
+
+local function site(sourceFile: String, regex: String, count: Int): Config.Site = new {
+  file = sourceFile
+  pattern = regex
+  expect = count
+}
+
+// The capture spans the SHA and the tag, which github-action patches as one value
+local function actionSite(action: String, sourceFile: String): Config.Site =
+  site(sourceFile, #"\#(action)@([0-9a-f]{40} # v[\d.]+)"#, 1)
+
+local function miseSite(key: String): Config.Site = site("mise.toml", #"(?m)^\#(key) = "([\d.]+)""#, 1)
+
+local function dprintPlugin(repo: String, regex: String): Config.Tool = new {
+  resolver = "github-release"
+  resolverName = repo
+  sites = new { site("dprint.json", regex, 1) }
+}
+
+tools = new {
+  ["actionlint"] = new { sites = new { miseSite("actionlint") } }
+  ["checkout"] = new {
+    resolver = "github-action"
+    resolverName = "actions/checkout"
+    sites = new {
+      actionSite("actions/checkout", ciYml)
+      actionSite("actions/checkout", freshnessYml)
+    }
+  }
+  ["create-pull-request"] = new {
+    resolver = "github-action"
+    resolverName = "peter-evans/create-pull-request"
+    sites = new { actionSite("peter-evans/create-pull-request", freshnessYml) }
+  }
+  ["doneram"] = new {
+    resolver = "github-release"
+    resolverName = "kyleking/doneram"
+    sites = new {
+      site(".doneram.pkl", #"releases/download/v([\d.]+)/doneram"#, 2)
+      site(".doneram.pkl", #"doneram@([\d.]+)#/Config\.pkl"#, 2)
+      site(freshnessYml, #"version: v([\d.]+)"#, 1)
+    }
+  }
+  ["doneram-action"] = new {
+    resolver = "github-action"
+    resolverName = "kyleking/doneram"
+    sites = new { actionSite("kyleking/doneram", freshnessYml) }
+  }
+  ["dprint-plugin-json"] = dprintPlugin("dprint/dprint-plugin-json", #"plugins\.dprint\.dev/json-([\d.]+)\.wasm"#)
+  ["dprint-plugin-markdown"] =
+    dprintPlugin("dprint/dprint-plugin-markdown", #"plugins\.dprint\.dev/markdown-([\d.]+)\.wasm"#)
+  ["dprint-plugin-pretty_yaml"] =
+    dprintPlugin("g-plane/pretty_yaml", #"plugins\.dprint\.dev/g-plane/pretty_yaml-v([\d.]+)\.wasm"#)
+  ["dprint-plugin-toml"] = dprintPlugin("dprint/dprint-plugin-toml", #"plugins\.dprint\.dev/toml-([\d.]+)\.wasm"#)
+  ["dprint-plugin-typescript"] =
+    dprintPlugin("dprint/dprint-plugin-typescript", #"plugins\.dprint\.dev/typescript-([\d.]+)\.wasm"#)
+  ["hk"] = new {
+    sites = new {
+      miseSite("hk")
+      site("hk.pkl", #"releases/download/v([\d.]+)/hk@"#, 2)
+      site("hk.pkl", #"hk@([\d.]+)#/"#, 2)
+      site("hk.pkl", #"min_hk_version = "([\d.]+)""#, 1)
+    }
+  }
+  ["mise-action"] = new {
+    resolver = "github-action"
+    resolverName = "jdx/mise-action"
+    sites = new {
+      actionSite("jdx/mise-action", ciYml)
+      actionSite("jdx/mise-action", freshnessYml)
+    }
+  }
+  ["node"] = new { sites = new { miseSite("node") } }
+  ["pipx:yamllint"] = new { sites = new { miseSite(#""pipx:yamllint""#) } }
+  ["pkl"] = new { sites = new { miseSite("pkl") } }
+  ["pnpm"] = new { sites = new { miseSite("pnpm") } }
+  ["typos"] = new { sites = new { miseSite("typos") } }
+}

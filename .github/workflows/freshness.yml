@@ -1,0 +1,43 @@
+name: Freshness
+
+"on":
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # pkl evaluates .doneram.pkl and mise answers the tool resolvers.
+      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+
+      - uses: kyleking/doneram@9deb49166d65a924504e0b3cc1fa2a7459c22b44 # v0.6.1
+        with:
+          version: v0.6.1
+
+      - id: check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: doneram update --output /tmp/doneram.json
+
+      # GITHUB_TOKEN cannot push a branch that edits .github/workflows/**, so such a bump fails here
+      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        if: steps.check.outputs.has_upgrades == 'true'
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: chore/doneram-updates
+          draft: true
+          delete-branch: true
+          title: ${{ steps.check.outputs.title }}
+          body: ${{ steps.check.outputs.body }}

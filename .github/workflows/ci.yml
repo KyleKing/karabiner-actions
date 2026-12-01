@@ -16,11 +16,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Type check
-        run: pnpm run check:types
+      - name: Type check and lint
+        run: pnpm check
 
-      - name: Lint
-        run: pnpm run check:biome
+      - name: Format check
+        run: pnpm fmt:check
 
       - name: Test
         run: pnpm test

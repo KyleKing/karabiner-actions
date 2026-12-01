@@ -5,13 +5,10 @@
   "description": "Generate Karabiner JSON",
   "scripts": {
     "build": "tsx my-index.ts",
+    "check": "tsc --noEmit && biome check .",
     "docs": "tsx generate-docs.ts",
-    "check": "pnpm run check:types && pnpm run check:biome",
-    "check:types": "tsc --noEmit",
-    "check:biome": "biome check .",
-    "fix": "biome check --write .",
-    "format": "biome format --write .",
-    "lint": "biome lint .",
+    "fmt": "dprint fmt",
+    "fmt:check": "dprint check",
     "test": "node --import tsx --test \"*.test.ts\""
   },
   "repository": {
@@ -28,8 +25,9 @@
     "karabiner.ts": "^1.38.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.6",
+    "@biomejs/biome": "^2.6.9",
     "@types/node": "^26.6.11",
+    "dprint": "^0.65.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   },

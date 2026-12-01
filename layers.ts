@@ -28,7 +28,6 @@ export type Conflict = {
   message: string;
 };
 
-// biome-ignore lint/suspicious/noExplicitAny: karabiner.ts emits loosely typed JSON
 type Json = any;
 
 const GLYPHS: Record<string, string> = {

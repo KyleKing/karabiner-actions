@@ -53,7 +53,7 @@ const DUO_OPTIONS = { key_down_order: "strict" } as const;
 // basic.to_if_held_down_threshold_milliseconds below.
 const MOD_TAP_HOLD_THRESHOLD = 250;
 
-export const HOME_ROW_MODS: Record<string, string> = {
+const HOME_ROW_MODS = {
   [L_GUI]: "left_command",
   [L_ALT]: "left_option",
   [L_CTRL]: "left_control",
@@ -62,7 +62,10 @@ export const HOME_ROW_MODS: Record<string, string> = {
   [R_CTRL]: "right_control",
   [R_ALT]: "right_option",
   [R_GUI]: "right_command",
-};
+} as const;
+
+const LEFT_HAND = [L_SHIFT, L_CTRL, L_ALT, L_GUI] as const;
+const RIGHT_HAND = [R_SHIFT, R_CTRL, R_ALT, R_GUI] as const;
 
 export const DUO_LAYER_TRIGGER_KEYS = [
   NAV_LAYER,
@@ -72,6 +75,47 @@ export const DUO_LAYER_TRIGGER_KEYS = [
 ];
 
 export const duoLayerThreshold = DUO_THRESHOLD;
+
+// A tap-hold key cancels an earlier key's to_if_alone only if it emits an event.
+// Remove once https://github.com/pqrs-org/Karabiner-Elements/issues/4633 is fixed.
+const ROLLOVER_FIX = toSetVar("rollover_fix", 1);
+
+type ModKey = keyof typeof HOME_ROW_MODS;
+type Hand = readonly [shift: ModKey, ctrl: ModKey, alt: ModKey, gui: ModKey];
+
+function holdChord(keys: [ModKey, ...ModKey[]], held: [ModKey, ...ModKey[]] = keys) {
+  const [first, ...rest] = held;
+  return mapSimultaneous(keys)
+    .toIfHeldDown(
+      HOME_ROW_MODS[first],
+      rest.map((key) => HOME_ROW_MODS[key]),
+    )
+    .to(ROLLOVER_FIX);
+}
+
+function modPair(order: [ModKey, ModKey], held: [ModKey, ModKey]) {
+  return mapSimultaneous(order, { key_down_order: KEY_DOWN_ORDER })
+    .toIfAlone(order[0])
+    .toIfAlone(order[1])
+    .toIfHeldDown(HOME_ROW_MODS[held[0]], HOME_ROW_MODS[held[1]])
+    .to(ROLLOVER_FIX);
+}
+
+function modTap(key: ModKey, canceledOptions: { halt?: boolean } = {}) {
+  return map(key)
+    .toIfAlone(key, {}, { halt: true })
+    .toDelayedAction(toKey("vk_none"), toKey(key, {}, canceledOptions))
+    .toIfHeldDown(HOME_ROW_MODS[key], {}, { halt: true })
+    .to(ROLLOVER_FIX);
+}
+
+function modPairs(hand: Hand) {
+  return hand.flatMap((a, i) =>
+    hand
+      .slice(i + 1)
+      .flatMap((b) => [modPair([a, b], [a, b]), modPair([b, a], [a, b])]),
+  );
+}
 
 export const rules = [
   // Configure easier-to-use Escape from CAPS Lock
@@ -400,190 +444,28 @@ export const rules = [
       map("equal_sign").to("hyphen", ["left_shift"]), // _
     ]),
 
-  // Home row mods
+  // Home row mods. Chords come before single keys because the first match wins.
   rule(
     `Home Row Mods (GUI: ${L_GUI}, Ctrl: ${L_CTRL}, Alt: ${L_ALT}, Shift: ${L_SHIFT})`,
   ).manipulators([
-    //
-    // Four - left hand
-    mapSimultaneous([L_SHIFT, L_CTRL, L_ALT, L_GUI]).toIfHeldDown("left_shift", [
-      "left_control",
-      "left_option",
-      "left_command",
-    ]),
-    //
-    // Three - left hand
-    mapSimultaneous([L_SHIFT, L_CTRL, L_ALT]).toIfHeldDown("left_shift", [
-      "left_control",
-      "left_option",
-      "left_command",
-    ]),
-    mapSimultaneous([L_SHIFT, L_ALT, L_GUI]).toIfHeldDown("left_shift", [
-      "left_option",
-      "left_command",
-    ]),
-    mapSimultaneous([L_CTRL, L_ALT, L_GUI]).toIfHeldDown("left_control", [
-      "left_option",
-      "left_command",
-    ]),
-    //
-    // Two - left hand
-    mapSimultaneous([L_SHIFT, L_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_SHIFT)
-      .toIfAlone(L_CTRL)
-      .toIfHeldDown("left_shift", "left_control"),
-    mapSimultaneous([L_CTRL, L_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_CTRL)
-      .toIfAlone(L_SHIFT)
-      .toIfHeldDown("left_shift", "left_control"),
-    mapSimultaneous([L_SHIFT, L_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_SHIFT)
-      .toIfAlone(L_ALT)
-      .toIfHeldDown("left_shift", "left_option"),
-    mapSimultaneous([L_ALT, L_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_ALT)
-      .toIfAlone(L_SHIFT)
-      .toIfHeldDown("left_shift", "left_option"),
-    mapSimultaneous([L_SHIFT, L_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_SHIFT)
-      .toIfAlone(L_GUI)
-      .toIfHeldDown("left_shift", "left_command"),
-    mapSimultaneous([L_GUI, L_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_GUI)
-      .toIfAlone(L_SHIFT)
-      .toIfHeldDown("left_shift", "left_command"),
-    mapSimultaneous([L_CTRL, L_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_CTRL)
-      .toIfAlone(L_ALT)
-      .toIfHeldDown("left_control", "left_option"),
-    mapSimultaneous([L_ALT, L_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_ALT)
-      .toIfAlone(L_CTRL)
-      .toIfHeldDown("left_control", "left_option"),
-    mapSimultaneous([L_CTRL, L_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_CTRL)
-      .toIfAlone(L_GUI)
-      .toIfHeldDown("left_control", "left_command"),
-    mapSimultaneous([L_GUI, L_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_GUI)
-      .toIfAlone(L_CTRL)
-      .toIfHeldDown("left_control", "left_command"),
-    mapSimultaneous([L_ALT, L_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_ALT)
-      .toIfAlone(L_GUI)
-      .toIfHeldDown("left_option", "left_command"),
-    mapSimultaneous([L_GUI, L_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(L_GUI)
-      .toIfAlone(L_ALT)
-      .toIfHeldDown("left_option", "left_command"),
-    //
-    // One - left hand
-    map(L_SHIFT)
-      .toIfAlone(L_SHIFT, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(L_SHIFT))
-      .toIfHeldDown("left_shift", {}, { halt: true }),
-    map(L_CTRL)
-      .toIfAlone(L_CTRL, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(L_CTRL))
-      .toIfHeldDown("left_control", {}, { halt: true }),
-    map(L_ALT)
-      .toIfAlone(L_ALT, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(L_ALT))
-      .toIfHeldDown("left_option", {}, { halt: true }),
-    map(L_GUI)
-      .toIfAlone(L_GUI, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(L_GUI, {}, { halt: true }))
-      .toIfHeldDown("left_command", {}, { halt: true }),
-    //
-    //
-    // Four - right hand
-    mapSimultaneous([R_GUI, R_ALT, R_CTRL, R_SHIFT]).toIfHeldDown("right_shift", [
-      "right_control",
-      "right_option",
-      "right_command",
-    ]),
-    //
-    // Three - right hand
-    mapSimultaneous([R_SHIFT, R_CTRL, R_ALT]).toIfHeldDown("right_shift", [
-      "right_control",
-      "right_option",
-    ]),
-    mapSimultaneous([R_SHIFT, R_ALT, R_GUI]).toIfHeldDown("right_shift", [
-      "right_option",
-      "right_command",
-    ]),
-    mapSimultaneous([R_CTRL, R_ALT, R_GUI]).toIfHeldDown("right_control", [
-      "right_option",
-      "right_command",
-    ]),
-    //
-    // Two - right hand
-    mapSimultaneous([R_SHIFT, R_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_SHIFT)
-      .toIfAlone(R_CTRL)
-      .toIfHeldDown("right_shift", "right_control"),
-    mapSimultaneous([R_CTRL, R_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_CTRL)
-      .toIfAlone(R_SHIFT)
-      .toIfHeldDown("right_shift", "right_control"),
-    mapSimultaneous([R_SHIFT, R_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_SHIFT)
-      .toIfAlone(R_ALT)
-      .toIfHeldDown("right_shift", "right_option"),
-    mapSimultaneous([R_ALT, R_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_ALT)
-      .toIfAlone(R_SHIFT)
-      .toIfHeldDown("right_shift", "right_option"),
-    mapSimultaneous([R_SHIFT, R_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_SHIFT)
-      .toIfAlone(R_GUI)
-      .toIfHeldDown("right_shift", "right_command"),
-    mapSimultaneous([R_GUI, R_SHIFT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_GUI)
-      .toIfAlone(R_SHIFT)
-      .toIfHeldDown("right_shift", "right_command"),
-    mapSimultaneous([R_CTRL, R_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_CTRL)
-      .toIfAlone(R_ALT)
-      .toIfHeldDown("right_control", "right_option"),
-    mapSimultaneous([R_ALT, R_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_ALT)
-      .toIfAlone(R_CTRL)
-      .toIfHeldDown("right_control", "right_option"),
-    mapSimultaneous([R_CTRL, R_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_CTRL)
-      .toIfAlone(R_GUI)
-      .toIfHeldDown("right_control", "right_command"),
-    mapSimultaneous([R_GUI, R_CTRL], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_GUI)
-      .toIfAlone(R_CTRL)
-      .toIfHeldDown("right_control", "right_command"),
-    mapSimultaneous([R_ALT, R_GUI], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_ALT)
-      .toIfAlone(R_GUI)
-      .toIfHeldDown("right_option", "right_command"),
-    mapSimultaneous([R_GUI, R_ALT], { key_down_order: KEY_DOWN_ORDER })
-      .toIfAlone(R_GUI)
-      .toIfAlone(R_ALT)
-      .toIfHeldDown("right_option", "right_command"),
-    //
-    // One - right hand
-    map(R_SHIFT)
-      .toIfAlone(R_SHIFT, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(R_SHIFT))
-      .toIfHeldDown("right_shift", {}, { halt: true }),
-    map(R_CTRL)
-      .toIfAlone(R_CTRL, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(R_CTRL))
-      .toIfHeldDown("right_control", {}, { halt: true }),
-    map(R_ALT)
-      .toIfAlone(R_ALT, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(R_ALT))
-      .toIfHeldDown("right_option", {}, { halt: true }),
-    map(R_GUI)
-      .toIfAlone(R_GUI, {}, { halt: true })
-      .toDelayedAction(toKey("vk_none"), toKey(R_GUI))
-      .toIfHeldDown("right_command", {}, { halt: true }),
+    holdChord([...LEFT_HAND]),
+    // Holding Shift+Ctrl+Alt also holds Command on the left hand only
+    holdChord([L_SHIFT, L_CTRL, L_ALT], [...LEFT_HAND]),
+    holdChord([L_SHIFT, L_ALT, L_GUI]),
+    holdChord([L_CTRL, L_ALT, L_GUI]),
+    ...modPairs(LEFT_HAND),
+    modTap(L_SHIFT),
+    modTap(L_CTRL),
+    modTap(L_ALT),
+    // halt here also blocks the Command hold once another key cancels the tap
+    modTap(L_GUI, { halt: true }),
+
+    holdChord([...RIGHT_HAND]),
+    holdChord([R_SHIFT, R_CTRL, R_ALT]),
+    holdChord([R_SHIFT, R_ALT, R_GUI]),
+    holdChord([R_CTRL, R_ALT, R_GUI]),
+    ...modPairs(RIGHT_HAND),
+    ...RIGHT_HAND.map((key) => modTap(key)),
   ]),
 ];
 

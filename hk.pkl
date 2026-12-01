@@ -50,7 +50,7 @@ local linters = new Mapping<String, Step> {
 local slow_checks = new Mapping<String, Step> {
     ["docs"] {
         batch = false
-        glob = List("config.ts", "fonts.ts", "generate-docs.ts", "keyboard-layout.ts", "layers.ts")
+        glob = List("config.ts", "generate-docs.ts", "keyboard-layout.ts", "layers.ts", "page/**")
         check = "pnpm run docs >/dev/null && git diff --exit-code docs/keyboard.html"
     }
     ["test"] {

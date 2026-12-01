@@ -115,6 +115,7 @@ The page also reports conflicts that Karabiner itself will not warn about: a tri
 - `my-index.ts` — writes the profile (`pnpm build`)
 - `layers.ts` — reads the compiled rules back out and finds conflicts
 - `generate-docs.ts` / `keyboard-layout.ts` — render the diagram
+- `page/` — the page's CSS, embedded fonts, and browser code, which the generator inlines
 
 ## License
 

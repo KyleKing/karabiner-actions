@@ -86,8 +86,12 @@ function chord(keys: ModKey[]) {
   const [first, ...rest] = keys as [ModKey, ...ModKey[]];
   return keys
     .reduce<ReturnType<typeof mapSimultaneous>>(
-      (manipulator, key) => manipulator.toIfAlone(key),
+      (manipulator, key) => manipulator.toIfAlone(key, {}, { halt: true }),
       mapSimultaneous(keys, { key_down_order: "strict" }),
+    )
+    .toDelayedAction(
+      toKey("vk_none"),
+      keys.map((key) => toKey(key)),
     )
     .toIfHeldDown(
       HOME_ROW_MODS[first],

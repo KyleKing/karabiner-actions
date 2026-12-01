@@ -6,24 +6,33 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
 
       - run: pnpm install --frozen-lockfile
+
+      - name: Test
+        run: pnpm test
 
       - name: Type check and lint
         run: pnpm check
 
       - name: Format check
         run: pnpm fmt:check
-
-      - name: Test
-        run: pnpm test
 
       - name: Verify docs are up to date
         run: |

@@ -54,7 +54,6 @@ Reading it happens alongside the editor and a terminal: edit `config.ts`, run `n
 - The page listens to raw `keydown`/`keyup` to drive the live preview and the timing practice. This is legitimate for the practice surface and is the reason the preview works at all, but it currently intercepts keys document-wide, including inside the page's own text inputs.
 - Timing practice is **session only**. Reps accumulate while the page is open and reset on reload. No persistence, which keeps behavior identical on `file://` and http.
 - A chord that succeeds is invisible to the page. A matched `␣ → G` sets the layer variable and Karabiner sends neither key; the keys the page does see are the ones Karabiner injects when the chord misses. The drill can only observe failures, so scoring chords on raw key events structurally returns zero — the scale has to measure something the browser can see instead.
-- README currently documents Media on `M` and does not mention sticky layers; it went stale in commit `3827e93`. Product truth is the code, not the README.
 
 ## Evidence on Hand
 

@@ -19,7 +19,7 @@ alternative activation patterns:
   false-trigger boundary, not grow toward comfort.
 - [`from.simultaneous_options` | Karabiner-Elements](https://karabiner-elements.pqrs.org/docs/json/complex-modifications-manipulator-definition/from/simultaneous-options/)
   documents Karabiner's own default for `basic.simultaneous_threshold_milliseconds`
-  as 50ms, which this project's 45ms already sits at or below.
+  as 50ms. `DUO_THRESHOLD` in `config.ts` sets this project's window.
 - [Key rollover](https://en.wikipedia.org/wiki/Key_rollover) covers why fast
   typing can misfire nested-key combos, and why the standard mitigation is
   dropping the offending combo rather than widening its term.
@@ -60,7 +60,8 @@ Most layers trigger on spacebar first, then the layer key, within a 60ms window:
 - **Navigation Layer** (`Space → G`): Vim-style HJKL navigation, page up/down, home/end, word jumping
 - **Numpad** (`Space → N`): Right-hand numpad layout for data entry
 - **Number & Symbols** (`Space → V`): Number row on QWERTY, shifted symbols on the home row
-- **Function Keys** and **Mouse Control**: _disabled_ - uncomment in `config.ts` to try them
+
+Navigation stays active while you hold the chord. Numpad and Number & Symbols are sticky: chord once, type, then press Escape or Caps Lock to close.
 
 **Media Controls** (`hold '`) is the exception: it's a mod-tap, not a spacebar chord. Hold `'` alone past the hold threshold to activate it, tap `'` alone to type an apostrophe. No synchronization with spacebar is needed, which is easier to land reliably than a chord (see the research section above).
 
@@ -75,7 +76,6 @@ Two constraints keep the chord layers from interfering with typing. Triggers avo
 ### Other Features
 
 - **Caps Lock → Escape** (tap) | **Both Shifts → Caps Lock** (press together: `F` + `J`)
-- **CAPS Lock + F/J**: Temporary lowercase (Shift inverts CAPS)
 
 ## Karabiner-Elements 17.0.0 workaround
 

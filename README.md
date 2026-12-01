@@ -112,3 +112,13 @@ The page also reports conflicts that Karabiner itself will not warn about: a tri
 - `my-index.ts` — writes the profile (`npm run build`)
 - `layers.ts` — reads the compiled rules back out and finds conflicts
 - `generate-docs.ts` / `keyboard-layout.ts` — render the diagram
+
+## License
+
+[MIT](./LICENSE) covers Kyle King's work. It does not cover work by Havn
+([Erlendms/karabiner-actions](https://github.com/Erlendms/karabiner-actions)),
+which has no license: every file as of
+[`73b0f6b`](https://github.com/KyleKing/karabiner-actions/tree/73b0f6b513033c769694ccdb714f1051d1d05569)
+(2024-03-07) in this repository's history, and anything in later versions that
+derives from it. The home row mod rules in `config.ts` are adapted from that
+work.

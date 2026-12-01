@@ -10,6 +10,9 @@ const OUT = "docs/keyboard.html"
 
 const readPage = (name: string) => readFileSync(new URL(`./page/${name}`, import.meta.url), "utf8")
 
+// Every "<" is escaped so no string can close the inline script.
+const toScriptLiteral = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c")
+
 // Stripping blanks the types in place. The cleanup is safe only while client.ts has no multiline template literal.
 const clientScript = () =>
   stripTypeScriptTypes(readPage("client.ts")).replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trimStart()
@@ -276,9 +279,9 @@ ${readPage("fonts.css")}${readPage("page.css")}</style>
   <p class="colophon">Read out of the compiled rules by pnpm run docs, so it cannot drift from config.ts. Hold a real chord and the board follows it, in the key order Karabiner enforces. Display type is Silkscreen, SIL Open Font License.</p>
 </main>
 <script>
-const DATA = ${JSON.stringify(data)};
-const KEY_NAMES = ${JSON.stringify(KEY_NAMES)};
-const MOD_GLYPHS = ${JSON.stringify(MOD_GLYPHS)};
+const DATA = ${toScriptLiteral(data)};
+const KEY_NAMES = ${toScriptLiteral(KEY_NAMES)};
+const MOD_GLYPHS = ${toScriptLiteral(MOD_GLYPHS)};
 ${clientScript()}</script>
 `
 }

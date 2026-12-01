@@ -117,9 +117,14 @@ function paintStrip(layer: Layer | undefined, live: "holding" | "latched" | null
   ;(strip.querySelector(".st-keys") as HTMLElement).replaceChildren(
     ...layer.triggerKeys.map((k) => node("span", latched ? "kcap up" : "kcap", glyphFor(k))),
   )
-  ;(strip.querySelector(".st-exit") as HTMLElement).textContent = latched
-    ? `released, still on. ${layer.exitKeys.map(glyphFor).join(" or ")} closes it`
-    : "keep both down. Release either to close"
+  ;(strip.querySelector(".st-exit") as HTMLElement).textContent = stripHint(layer, latched)
+}
+
+function stripHint(layer: Layer, latched: boolean) {
+  if (layer.kind === "modTap") return `keep ${layer.triggerKeys.map(glyphFor).join("")} down. Release it to close`
+  if (!layer.sticky) return "keep both down. Release either to close"
+  const state = latched ? "released, still on" : "release both and it stays on"
+  return `${state}. ${layer.exitKeys.map(glyphFor).join(" or ")} closes it`
 }
 
 function paintTable(layer: Layer | undefined) {

@@ -372,28 +372,6 @@ export const rules = [
   //   ]),
 
   // ============================================================================
-  // CAPS Lock Enhancement - Temporary Lowercase
-  // ============================================================================
-  // FEATURE: When CAPS LOCK is active, hold any Home Row Mod key for lowercase
-  //
-  // WHY THIS WORKS:
-  // Your Home Row Mods already include Shift on F and J.
-  // When CAPS is on, holding Shift inverts to lowercase (standard behavior).
-  //
-  // USAGE:
-  // 1. Activate CAPS LOCK (press both Shift keys simultaneously)
-  // 2. To type ONE lowercase letter: Hold F or J while typing the letter
-  // 3. To type MULTIPLE lowercase: Hold F or J and type multiple letters
-  //
-  // EXAMPLE:
-  // - CAPS on, type "hello" → HELLO
-  // - CAPS on, hold F, type "h" → H (wait, that's uppercase)
-  // - Actually: CAPS + Shift = lowercase (this is standard keyboard behavior!)
-  //
-  // TIP: This is already built into your Home Row Mods! No code needed.
-  // Just hold F (left shift) or J (right shift) when CAPS is active.
-
-  // ============================================================================
   // COMMENTED OUT / EXPERIMENTAL LAYERS
   // ============================================================================
   // The following layers are disabled but available for experimentation.

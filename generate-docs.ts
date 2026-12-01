@@ -41,7 +41,17 @@ const KEY_NAMES: Record<string, string> = {
   quote: "'",
   spacebar: "Space",
 }
-const triggerGlyph = (key: string) => KEY_NAMES[key] ?? key.toUpperCase()
+const keyName = (code: string) => KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
+
+// The page looks names up here, so keyName is the only naming rule.
+function keyNames(layers: Layer[]): Record<string, string> {
+  const codes = [
+    ...KEYBOARD_LAYOUT.flat().map((cap) => cap.code),
+    ...Object.values(BROWSER_CODE_TO_KEY),
+    ...layers.flatMap((l) => [...l.triggerKeys, ...l.exitKeys, ...l.mappings.map((m) => m.from)]),
+  ]
+  return Object.fromEntries(codes.map((code) => [code, keyName(code)]))
+}
 
 // Badge words must not repeat the state strip words ("holding", "latched").
 function layerKind(layer: Layer): "hold" | "sticky" | "mod-tap" {
@@ -50,7 +60,7 @@ function layerKind(layer: Layer): "hold" | "sticky" | "mod-tap" {
 }
 
 function stickyExits(layers: Layer[]): string {
-  const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(triggerGlyph)
+  const keys = [...new Set(layers.flatMap((l) => l.exitKeys))].map(keyName)
   if (keys.length === 0) return "Nothing"
   if (keys.length === 1) return keys[0] as string
   return `${keys.slice(0, -1).join(", ")} or ${keys.at(-1)}`
@@ -102,8 +112,8 @@ function renderPractice(layers: Layer[]): string {
   const rows = layers
     .map((l) => {
       const words = riskWords(l)
-      const trigger = triggerGlyph(l.triggerKeys[0] ?? "")
-      const second = l.triggerKeys[1] ? triggerGlyph(l.triggerKeys[1]) : ""
+      const trigger = keyName(l.triggerKeys[0] ?? "")
+      const second = l.triggerKeys[1] ? keyName(l.triggerKeys[1]) : ""
       const target = l.kind === "chord"
         ? `${trigger} then ${second} within ${l.threshold}ms`
         : `hold ${trigger} past ${l.threshold}ms`
@@ -172,6 +182,7 @@ function buildPage(): string {
   const data: PageData = {
     layers,
     homeRowMods,
+    keyNames: keyNames(layers),
     browserCodes: BROWSER_CODE_TO_KEY,
   }
 
@@ -179,8 +190,8 @@ function buildPage(): string {
     `<button type="button" class="lcard" role="tab" aria-selected="true" data-layer="base"><span class="lcard-name">Base</span><span class="lcard-chord">printed legends</span></button>`,
     ...layers.map((l) => {
       const chord = l.kind === "chord"
-        ? l.triggerKeys.map(triggerGlyph).join(" then ")
-        : `hold ${triggerGlyph(l.triggerKeys[0] ?? "")}`
+        ? l.triggerKeys.map(keyName).join(" then ")
+        : `hold ${keyName(l.triggerKeys[0] ?? "")}`
       return `<button type="button" class="lcard" role="tab" aria-selected="false" data-layer="${
         escapeHtml(l.id)
       }"><span class="lcard-name">${escapeHtml(l.description)}</span><span class="lcard-chord">${
@@ -276,7 +287,6 @@ ${readPage("fonts.css")}${readPage("page.css")}</style>
 </main>
 <script>
 const DATA = ${toScriptLiteral(data)};
-const KEY_NAMES = ${toScriptLiteral(KEY_NAMES)};
 const MOD_GLYPHS = ${toScriptLiteral(MOD_GLYPHS)};
 ${clientScript()}</script>
 `

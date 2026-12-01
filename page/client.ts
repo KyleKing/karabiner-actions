@@ -17,7 +17,6 @@ type Rep = {
 }
 
 declare const DATA: PageData
-declare const KEY_NAMES: Record<string, string>
 declare const MOD_GLYPHS: Record<string, string>
 
 const root = document.documentElement
@@ -47,7 +46,7 @@ function latch(layerId: string | null) {
 }
 
 function glyphFor(code: string) {
-  return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
+  return DATA.keyNames[code] ?? code
 }
 
 // Config strings reach the DOM only as text nodes, never through innerHTML.

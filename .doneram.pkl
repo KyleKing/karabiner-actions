@@ -34,6 +34,11 @@ tools = new {
       actionSite("actions/checkout", freshnessYml)
     }
   }
+  ["create-github-app-token"] = new {
+    resolver = "github-action"
+    resolverName = "actions/create-github-app-token"
+    sites = new { actionSite("actions/create-github-app-token", freshnessYml) }
+  }
   ["create-pull-request"] = new {
     resolver = "github-action"
     resolverName = "peter-evans/create-pull-request"

@@ -14,6 +14,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    env:
+      HAS_APP: ${{ secrets.DONERAM_APP_CLIENT_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,11 +33,22 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: doneram update --output /tmp/doneram.json
 
-      # GITHUB_TOKEN cannot push a branch that edits .github/workflows/**, so such a bump fails here
+      # Without permission-* inputs the token inherits every installation grant, which is broader than this job needs.
+      # GITHUB_TOKEN, the fallback, cannot push a branch that edits .github/workflows/**.
+      - id: app-token
+        if: env.HAS_APP == 'true' && steps.check.outputs.has_upgrades == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.DONERAM_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DONERAM_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
       - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
         if: steps.check.outputs.has_upgrades == 'true'
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           branch: chore/doneram-updates
           draft: true
           delete-branch: true

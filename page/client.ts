@@ -229,6 +229,15 @@ function inField(event: Event) {
   return el instanceof HTMLElement && Boolean(el.closest("input, textarea, [contenteditable]"))
 }
 
+// Space activates or scrolls from these, so its keydown must reach the browser.
+function onControl(event: Event) {
+  const el = event.target
+  return el instanceof HTMLElement && Boolean(el.closest("a[href], button, summary"))
+}
+
+// Set while this Space press has formed a chord, whose release must not activate a focused control.
+let spaceChorded = false
+
 const MAX_MARKS = 4
 const reps = new Map<string, Rep>()
 
@@ -305,8 +314,11 @@ for (const el of document.querySelectorAll<HTMLElement>(".rep")) {
 addEventListener("keydown", (event) => {
   const key = keyOf(event)
   if (!key || inField(event)) return
-  // Only a fresh Space press is swallowed, so a held Space still scrolls the page.
-  if (key === "spacebar" && !event.repeat) event.preventDefault()
+  // Space opens a strict chord, so away from controls each fresh press is blocked before a chord can be known.
+  if (key === "spacebar" && !event.repeat) {
+    spaceChorded = false
+    if (!onControl(event)) event.preventDefault()
+  }
   const alreadyHeld = held.has(key)
   held.add(key)
   if (!downAt.has(key)) downAt.set(key, event.timeStamp)
@@ -320,6 +332,7 @@ addEventListener("keydown", (event) => {
   }
 
   const next = chordLayer()
+  if (next && byId.get(next)?.kind === "chord") spaceChorded = true
   if (next && next !== preview) {
     preview = next
     const layer = byId.get(next)
@@ -357,6 +370,7 @@ addEventListener("keydown", (event) => {
 addEventListener("keyup", (event) => {
   const key = keyOf(event)
   if (!key || inField(event)) return
+  if (key === "spacebar" && spaceChorded) event.preventDefault()
 
   for (const rep of reps.values()) {
     if (rep.layer.kind !== "modTap" || rep.layer.triggerKeys[0] !== key || !rep.open) continue

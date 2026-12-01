@@ -36,9 +36,15 @@ const CLAIMED = new Set(DATA.layers.flatMap((l) => [...l.triggerKeys, ...l.mappi
 const PROBE_HINT = probe.innerHTML
 let pinned = "base"
 let preview: string | null = null
-// A sticky layer outlives keyup. Only an exit key, a layer card, or window blur closes it.
+// A sticky layer outlives keyup. Only an exit key, another sticky chord, a layer card, or window blur closes it.
 let stickyLatched: string | null = null
 let probedCode: string | null = null
+
+// A sticky layer's open rep lives only as long as its latch.
+function latch(layerId: string | null) {
+  stickyLatched = layerId
+  for (const rep of reps.values()) if (rep.layer.sticky && rep.layer.id !== layerId) rep.open = null
+}
 
 function glyphFor(code: string) {
   return KEY_NAMES[code] ?? (code.length === 1 ? code.toUpperCase() : code.replace(/_/g, " "))
@@ -150,7 +156,7 @@ for (const card of cards) {
   card.addEventListener("click", () => {
     pinned = card.dataset.layer as string
     preview = null
-    stickyLatched = null
+    latch(null)
     paint(pinned, null)
   })
 }
@@ -298,7 +304,7 @@ addEventListener("keydown", (event) => {
   cells.get(key)?.classList.add("down")
 
   if (stickyLatched && byId.get(stickyLatched)?.exitKeys.includes(key)) {
-    stickyLatched = null
+    latch(null)
     preview = null
     paint(pinned, null)
     return
@@ -308,7 +314,7 @@ addEventListener("keydown", (event) => {
   if (next && next !== preview) {
     preview = next
     const layer = byId.get(next)
-    if (layer?.sticky) stickyLatched = next
+    if (layer?.sticky) latch(next)
     paint(preview, "holding")
   }
 
@@ -316,13 +322,12 @@ addEventListener("keydown", (event) => {
     const [first, second] = rep.layer.triggerKeys
     const isCued = rep.cueTarget?.from === key
     if (rep.layer.kind === "chord") {
-      if (key === second) {
-        const t0 = downAt.get(first)
-        const t1 = downAt.get(second)
-        if (t0 === undefined || t1 === undefined || t1 < t0) continue
+      const t0 = downAt.get(first)
+      const t1 = downAt.get(second as string)
+      if (key === second && t0 !== undefined && t1 !== undefined && t1 >= t0) {
         // A rep stays open until the cued key lands, because the gesture is entry plus action.
         rep.open = { gap: Math.round(t1 - t0) } as OpenRep
-      } else if (rep.open && isCued) {
+      } else if (rep.open && isCued && !alreadyHeld) {
         const gap = rep.open.gap
         const ok = gap <= rep.threshold
         record(rep, {
@@ -360,7 +365,8 @@ addEventListener("keyup", (event) => {
   }
 
   for (const rep of reps.values()) {
-    if (rep.layer.kind === "chord" && rep.open && rep.layer.triggerKeys.includes(key)) {
+    const released = rep.layer.kind === "chord" && rep.layer.triggerKeys.includes(key)
+    if (released && stickyLatched !== rep.layer.id) {
       rep.open = null
     }
   }

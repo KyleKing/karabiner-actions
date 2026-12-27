@@ -3,6 +3,8 @@
 amends "package://github.com/kyleking/doneram/releases/download/v3.2.4/doneram@3.2.4#/Config.pkl"
 import "package://github.com/kyleking/doneram/releases/download/v3.2.4/doneram@3.2.4#/Config.pkl"
 
+validate = "pnpm install --frozen-lockfile && pnpm test && pnpm check"
+
 // Discovery rewrites `node = "26"` to an exact version, and `ignore` does not stop that.
 discover = false
 // Both run pnpm in the job that holds a write token.

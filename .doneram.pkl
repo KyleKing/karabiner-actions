@@ -24,6 +24,9 @@ local function site(sourceFile: String, regex: String, count: Int): Config.Site 
 local function actionSite(action: String, sourceFile: String): Config.Site =
   site(sourceFile, #"\#(action)@([0-9a-f]{40} # v[\d.]+)"#, 1)
 
+local function freshnessSite(action: String): Config.Site =
+  site(freshnessYml, #"\#(action)@([0-9a-f]{40} # v[\d.]+)"#, 2)
+
 local function miseSite(key: String): Config.Site = site("mise.toml", #"(?m)^\#(key) = "([\d.]+)""#, 1)
 
 local function dprintPlugin(repo: String, regex: String): Config.Tool = new {
@@ -39,7 +42,7 @@ tools = new {
     resolverName = "actions/checkout"
     sites = new {
       actionSite("actions/checkout", ciYml)
-      actionSite("actions/checkout", freshnessYml)
+      freshnessSite("actions/checkout")
     }
   }
   ["create-github-app-token"] = new {
@@ -58,13 +61,13 @@ tools = new {
     sites = new {
       site(".doneram.pkl", #"releases/download/v([\d.]+)/doneram"#, 2)
       site(".doneram.pkl", #"doneram@([\d.]+)#/Config\.pkl"#, 2)
-      site(freshnessYml, #"version: v([\d.]+)"#, 1)
+      site(freshnessYml, #"version: v([\d.]+)"#, 2)
     }
   }
   ["doneram-action"] = new {
     resolver = "github-action"
     resolverName = "kyleking/doneram"
-    sites = new { actionSite("kyleking/doneram", freshnessYml) }
+    sites = new { freshnessSite("kyleking/doneram") }
   }
   ["dprint-plugin-json"] = dprintPlugin("dprint/dprint-plugin-json", #"plugins\.dprint\.dev/json-([\d.]+)\.wasm"#)
   ["dprint-plugin-malva"] = dprintPlugin("g-plane/malva", #"plugins\.dprint\.dev/g-plane/malva-v([\d.]+)\.wasm"#)
@@ -88,7 +91,7 @@ tools = new {
     resolverName = "jdx/mise-action"
     sites = new {
       actionSite("jdx/mise-action", ciYml)
-      actionSite("jdx/mise-action", freshnessYml)
+      freshnessSite("jdx/mise-action")
     }
   }
   ["node"] = new { sites = new { miseSite("node") } }
